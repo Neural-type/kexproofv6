@@ -122,7 +122,7 @@ static BOOL KPS3RunSelfExceptionRoundtrip(NSMutableString *report) {
             reply->flavor = ARM_THREAD_STATE64;
             reply->new_stateCnt = ARM_THREAD_STATE64_COUNT;
             memcpy(&reply->threadState, &exc.threadState, sizeof(kp_rc_thread_state64));
-            mach_msg(&reply->Head, MACH_SEND_MSG, sizeof(replyBuf), 0, MACH_PORT_NULL,
+            mach_msg((mach_msg_header_t *)replyBuf, MACH_SEND_MSG, sizeof(replyBuf), 0, MACH_PORT_NULL,
                      MACH_MSG_TIMEOUT_NONE, MACH_PORT_NULL);
         } else {
             [report appendFormat:@"  self_exc mach_msg timeout/fail kr=0x%x\n", kr];
@@ -228,11 +228,11 @@ static BOOL KPS3RunSelfExceptionRoundtrip(NSMutableString *report) {
             mach_port_t thrPort = mach_thread_self();
             uint64_t thrEntry = decodedTable + ((uint64_t)thrPort >> 8) * KP24A446IPCEntrySize;
             uint64_t rawThrObj = 0;
-            if (KPRead64(thrEntry + KP24A46IPCEntryObjectOffset, &rawThrObj)) {
+            if (KPRead64(thrEntry + KP24A446IPCEntryObjectOffset, &rawThrObj)) {
                 uint64_t obj = KPStripKernelPtr39(rawThrObj);
                 if (KPIsKernelPtr39(obj)) {
                     uint64_t rawKobj = 0;
-                    KPRead64(obj + KP24A46IPCPortKobjectOffset, &rawKobj);
+                    KPRead64(obj + KP24A446IPCPortKobjectOffset, &rawKobj);
                     threadPortKobj = KPStripKernelPtr39(rawKobj);
                 }
             }
@@ -240,12 +240,12 @@ static BOOL KPS3RunSelfExceptionRoundtrip(NSMutableString *report) {
             if (KPIsKernelPtr39(threadPortKobj)) {
                 uint64_t rawTro = 0, rawTroTask = 0, rawCpu = 0;
                 KPRead64(threadPortKobj + KP24A446ThreadCpuDataOffset, &rawCpu);
-                KPRead64(threadPortKobj + KP24A46ThreadTroOffset, &rawTro);
-                KPRead32(threadPortKobj + KP24A46ThreadAstOffset, &selfThreadAst);
+                KPRead64(threadPortKobj + KP24A446ThreadTroOffset, &rawTro);
+                KPRead32(threadPortKobj + KP24A446ThreadAstOffset, &selfThreadAst);
                 selfThreadCpuData = KPStripKernelPtr39(rawCpu);
                 selfThreadTro = KPStripKernelPtr39(rawTro);
                 if (KPIsKernelPtr39(selfThreadTro)) {
-                    KPRead64(selfThreadTro + KP24A46ThreadTroTaskOffset, &rawTroTask);
+                    KPRead64(selfThreadTro + KP24A446ThreadTroTaskOffset, &rawTroTask);
                     troTask = KPStripKernelPtr39(rawTroTask);
                 }
             }
@@ -253,13 +253,13 @@ static BOOL KPS3RunSelfExceptionRoundtrip(NSMutableString *report) {
 
         // Inspect launchd (pid 1) task + thread list head (read-only)
         uint64_t launchdProc = KPS3FindProcByPid24A446(1, slide, report);
-        uint64_t launchdTask = launchdProc ? (launchdProc + KP24A46ProcTaskOffset) : 0;
+        uint64_t launchdTask = launchdProc ? (launchdProc + KP24A446ProcTaskOffset) : 0;
         uint64_t launchdFirstThr = 0, launchdFirstTro = 0, launchdTroTask = 0;
         uint32_t launchdExcGuard = 0;
         if (launchdTask) {
             uint64_t rawHead = 0;
             KPRead64(launchdTask + KP24A446TaskThreadsOffset, &rawHead);
-            KPRead32(launchdTask + KP24A46TaskExcGuardOffset, &launchdExcGuard);
+            KPRead32(launchdTask + KP24A446TaskExcGuardOffset, &launchdExcGuard);
             uint64_t head = KPStripKernelPtr39(rawHead);
             if (KPIsKernelPtr39(head) && head != launchdTask + KP24A446TaskThreadsOffset) {
                 launchdFirstThr = head;
@@ -267,7 +267,7 @@ static BOOL KPS3RunSelfExceptionRoundtrip(NSMutableString *report) {
                 KPRead64(launchdFirstThr + KP24A446ThreadTroOffset, &rawLTro);
                 launchdFirstTro = KPStripKernelPtr39(rawLTro);
                 if (KPIsKernelPtr39(launchdFirstTro)) {
-                    KPRead64(launchdFirstTro + KP24A46ThreadTroTaskOffset, &rawLTask);
+                    KPRead64(launchdFirstTro + KP24A446ThreadTroTaskOffset, &rawLTask);
                     launchdTroTask = KPStripKernelPtr39(rawLTask);
                 }
             }

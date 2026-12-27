@@ -86,9 +86,9 @@
             if (!KPIsKernelPtr39(procRO)) return NO;
 
             uint64_t backProc = 0, prTask = 0, rawUcred = 0;
-            KPRead64(procRO + KP24A46ProcROProcOffset, &backProc);
-            KPRead64(procRO + KP24A46ProcROTaskOffset, &prTask);
-            KPRead64(procRO + KP24A46ProcROUcredOffset, &rawUcred);
+            KPRead64(procRO + KP24A446ProcROProcOffset, &backProc);
+            KPRead64(procRO + KP24A446ProcROTaskOffset, &prTask);
+            KPRead64(procRO + KP24A446ProcROUcredOffset, &rawUcred);
             uint64_t ucred = KPStripKernelPtr39(rawUcred);
             BOOL ucredInZone = (roStart && roEnd && ucred >= roStart && ucred < roEnd);
             [report appendFormat:@"  pr_proc=0x%016llx (match=%@) pr_task=0x%016llx\n",
@@ -101,15 +101,15 @@
             if (!KPIsKernelPtr39(ucred)) return NO;
             uint64_t rawUcredRW = 0, rawLabel = 0;
             uint32_t crUid = UINT32_MAX, crRuid = 0, crSvuid = 0, crNg = 0, crRgid = 0, crSvgid = 0, crFlags = 0;
-            KPRead64(ucred + KP24A46UcredCrRwOffset, &rawUcredRW);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x00, &crUid);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x04, &crRuid);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x08, &crSvuid);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x0c, &crNg);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x50, &crRgid);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x54, &crSvgid);
-            KPRead32(ucred + KP24A46UcredPosixOffset + 0x5c, &crFlags);
-            KPRead64(ucred + KP24A46UcredLabelOffset, &rawLabel);
+            KPRead64(ucred + KP24A446UcredCrRwOffset, &rawUcredRW);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x00, &crUid);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x04, &crRuid);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x08, &crSvuid);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x0c, &crNg);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x50, &crRgid);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x54, &crSvgid);
+            KPRead32(ucred + KP24A446UcredPosixOffset + 0x5c, &crFlags);
+            KPRead64(ucred + KP24A446UcredLabelOffset, &rawLabel);
 
             [report appendFormat:@"  posix_cred: uid=%u ruid=%u svuid=%u ngroups=%u rgid=%u svgid=%u flags=0x%x\n",
              crUid, crRuid, crSvuid, crNg, crRgid, crSvgid, crFlags];
@@ -121,8 +121,8 @@
              (unsigned long long)ucredRW, (unsigned long long)rawUcredRW, rwInZone ? @"YES" : @"NO"];
             if (KPIsKernelPtr39(ucredRW)) {
                 uint64_t crwRef = 0, crwCred = 0;
-                KPRead64(ucredRW + KP24A46UcredRWRefOffset, &crwRef);
-                KPRead64(ucredRW + KP24A46UcredRWCredOffset, &crwCred);
+                KPRead64(ucredRW + KP24A446UcredRWRefOffset, &crwRef);
+                KPRead64(ucredRW + KP24A446UcredRWCredOffset, &crwCred);
                 [report appendFormat:@"  crw_ref=0x%llx crw_cred=0x%016llx (match_ucred=%@)\n",
                  (unsigned long long)crwRef,
                  (unsigned long long)KPStripKernelPtr39(crwCred),
