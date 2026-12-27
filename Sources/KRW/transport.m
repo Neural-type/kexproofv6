@@ -871,21 +871,15 @@ static BOOL KRWDirectLoadClonedModel(
     NSUInteger sequence = 0;
     NSURL *modelDirectory = nil;
     Class modelClass = Nil;
-    SEL modelSelector = NULL;
     id client = nil;
     SEL handleSelector = NULL;
-    SEL inputsSelector = NULL;
-    SEL outputsSelector = NULL;
     unsigned int qos = 0;
     @synchronized (self) {
         sequence = ++_sequence;
         modelDirectory = _modelDirectory;
         modelClass = _modelClass;
-        modelSelector = _modelSelector;
         client = _client;
         handleSelector = _handleSelector;
-        inputsSelector = _inputsSelector;
-        outputsSelector = _outputsSelector;
         qos = _qos;
     }
     NSString *packageName = [NSString stringWithFormat:
