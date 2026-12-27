@@ -101,8 +101,8 @@ static inline int KPSandboxCheckSoft(const char *operation, int filterType, cons
     return fn(getpid(), operation, filterType, arg);
 }
 
-typedef CFTypeRef (*KPSecTaskCreateFromSelfFn)(CFAllocatorRef allocator);
-typedef CFTypeRef (*KPSecTaskCopyValueForEntitlementFn)(CFTypeRef task, CFStringRef entitlement, CFErrorRef *error);
+typedef CFTypeRef _Nullable (*KPSecTaskCreateFromSelfFn)(CFAllocatorRef _Nullable allocator);
+typedef CFTypeRef _Nullable (*KPSecTaskCopyValueForEntitlementFn)(CFTypeRef task, CFStringRef entitlement, CFErrorRef _Nullable * _Nullable error);
 
 static inline id _Nullable KPCopySelfEntitlementValue(NSString *key) {
     static KPSecTaskCreateFromSelfFn createFn;

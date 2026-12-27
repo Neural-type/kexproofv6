@@ -36,7 +36,7 @@ static const uint32_t KP24A446UcredCrRwOffset = 0x0;
 static const uint32_t KP24A446UcredPosixOffset = 0x18;
 static const uint32_t KP24A446UcredLabelOffset = 0x78;
 static const uint32_t KP24A446UcredRWRefOffset = 0x0;
-static const uint32_t KP24A46UcredRWCredOffset = 0x8;
+static const uint32_t KP24A446UcredRWCredOffset = 0x8;
 
 static const uint32_t KP24A446TaskMapOffset = 0x28;
 static const uint32_t KP24A446TaskItkSpaceOffset = 0x310;

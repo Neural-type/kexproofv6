@@ -80,7 +80,7 @@
 
     uint64_t backProc = 0, prTask = 0, rawUcred = 0;
     KPRead64(procRO + KP24A446ProcROProcOffset, &backProc);
-    KPRead64(procRO + KP24A46ProcROTaskOffset, &prTask);
+    KPRead64(procRO + KP24A446ProcROTaskOffset, &prTask);
     KPRead64(procRO + KP24A446ProcROUcredOffset, &rawUcred);
     uint64_t ucred = KPStripKernelPtr39(rawUcred);
     BOOL ucredInZone = (roStart && roEnd && ucred >= roStart && ucred < roEnd);
@@ -115,7 +115,7 @@
         if (KPIsKernelPtr39(ucredRW)) {
             uint64_t crwRef = 0, crwCred = 0;
             KPRead64(ucredRW + KP24A446UcredRWRefOffset, &crwRef);
-            KPRead64(ucredRW + KP24A46UcredRWCredOffset, &crwCred);
+            KPRead64(ucredRW + KP24A446UcredRWCredOffset, &crwCred);
             [report appendFormat:@"  crw_ref=0x%llx crw_cred=0x%016llx (match_ucred=%@)\n",
              (unsigned long long)crwRef,
              (unsigned long long)KPStripKernelPtr39(crwCred),
