@@ -93,16 +93,18 @@ static inline uint64_t KPFindSelfProc24A446(uint64_t slide, NSMutableString *log
         return 0;
     }
     uint32_t pid = (uint32_t)getpid();
-    // Murmur-style hash used by XNU pid_hash (aligned with Terminus)
+    // XNU pid_hash mix (aligned with Terminus SocketPIDHash)
     uint32_t h = pid;
     h ^= h >> 16;
-    h *= 0x85ebca6bU;
-    h ^= h >> 13;
-    h *= 0xc2b2ae35U;
+    h *= 0x7feb352dU;
+    h ^= h >> 15;
+    h *= 0x846ca68bU;
     h ^= h >> 16;
     uint64_t bucket = (uint64_t)h & mask;
     uint64_t rawLink = 0;
     if (!KPRead64(hashTable + bucket * 8ULL, &rawLink)) {
+        [log appendFormat:@"  pid_hash bucket[%llu] read failed\n",
+         (unsigned long long)bucket];
         return 0;
     }
     for (unsigned depth = 0; depth < 32 && rawLink; depth++) {
@@ -110,12 +112,22 @@ static inline uint64_t KPFindSelfProc24A446(uint64_t slide, NSMutableString *log
         if (!KPIsKernelPtr39(link) || (link & 7) != 0 || link < KP24A446ProcPidHashLinkOffset) break;
         uint64_t proc = link - KP24A446ProcPidHashLinkOffset;
         uint32_t foundPid = 0;
-        if (!KPRead32(proc + KP24A446ProcPidOffset, &foundPid)) break;
+        if (!KPRead32(proc + KP24A446ProcPidOffset, &foundPid)) {
+            [log appendFormat:@"  pid_hash p_pid read failed at proc=0x%llx\n",
+             (unsigned long long)proc];
+            break;
+        }
         if (foundPid == pid) {
             return proc;
         }
-        if (!KPRead64(link, &rawLink)) break;
+        if (!KPRead64(link, &rawLink)) {
+            [log appendFormat:@"  pid_hash next link read failed at 0x%llx\n",
+             (unsigned long long)link];
+            break;
+        }
     }
+    [log appendFormat:@"  pid=%u not found in bucket=%llu\n",
+     pid, (unsigned long long)bucket];
     return 0;
 }
 

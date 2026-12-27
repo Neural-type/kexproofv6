@@ -71,12 +71,13 @@
         KPRead64(itkSpace + KP24A446IPCSpaceIsTaskOffset, &rawIsTask);
     }
 
-    // Bounded allproc walk (count up to 64 active procs)
+    // Bounded allproc walk (cap to 8 hops when running over ANE sealed-read)
     uint64_t curProc = 0;
     KPRead64(KP24A446AllprocUnslid + slide, &curProc);
     NSUInteger walked = 0;
     BOOL sawSelfInAllproc = NO;
-    while (walked < 256) {
+    NSUInteger maxWalk = (krw_info().sourceGuardSize == 0) ? 256 : 8;
+    while (walked < maxWalk) {
         uint64_t p = KPStripKernelPtr39(curProc);
         if (!KPIsKernelPtr39(p) || (p & 7) != 0) break;
         walked++;

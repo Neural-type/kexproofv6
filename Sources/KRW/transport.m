@@ -10,7 +10,7 @@
 #import <unistd.h>
 
 static NSString *const KRWTransportErrorDomain = @"com.0xjohnny.krw.transport";
-static const NSUInteger KRWLoadRetryLimit = 5;
+static const NSUInteger KRWLoadRetryLimit = 8;
 static const NSUInteger KRWPendingUnloadHighWater = 4;
 static const useconds_t KRWLoadRetryDelayUS = 400 * 1000;
 static const int64_t KRWUnloadDelayNS = 1500 * NSEC_PER_MSEC;
@@ -868,10 +868,29 @@ static BOOL KRWDirectLoadClonedModel(
         [NSCharacterSet alphanumericCharacterSet].invertedSet]
         componentsJoinedByString:@"-"];
     NSString *uuid = NSUUID.UUID.UUIDString;
-    NSUInteger sequence = ++_sequence;
+    NSUInteger sequence = 0;
+    NSURL *modelDirectory = nil;
+    Class modelClass = Nil;
+    SEL modelSelector = NULL;
+    id client = nil;
+    SEL handleSelector = NULL;
+    SEL inputsSelector = NULL;
+    SEL outputsSelector = NULL;
+    unsigned int qos = 0;
+    @synchronized (self) {
+        sequence = ++_sequence;
+        modelDirectory = _modelDirectory;
+        modelClass = _modelClass;
+        modelSelector = _modelSelector;
+        client = _client;
+        handleSelector = _handleSelector;
+        inputsSelector = _inputsSelector;
+        outputsSelector = _outputsSelector;
+        qos = _qos;
+    }
     NSString *packageName = [NSString stringWithFormat:
         @"%04lu-%@-%@.anepackage", (unsigned long)sequence, safeTag, uuid];
-    NSURL *packageURL = [_modelDirectory
+    NSURL *packageURL = [modelDirectory
         URLByAppendingPathComponent:packageName isDirectory:YES];
     NSFileManager *fileManager = NSFileManager.defaultManager;
     NSError *setupError = nil;
@@ -920,7 +939,7 @@ static BOOL KRWDirectLoadClonedModel(
     NSString *compileKey = [NSString stringWithFormat:
         @"krw-h12-clone-compile-%@", uuid];
     id compileModel = ((id (*)(id, SEL, id, id, id))objc_msgSend)(
-        (id)_modelClass, modelSelector, packageURL, compileKey,
+        (id)modelClass, modelSelector, packageURL, compileKey,
         @"krw-h12-clone-constants");
     if (!compileModel) {
         [fileManager removeItemAtURL:packageURL error:nil];
@@ -939,10 +958,13 @@ static BOOL KRWDirectLoadClonedModel(
     NSError *compileError = nil;
     SEL compileSelector =
         NSSelectorFromString(@"compileModel:options:qos:error:");
-    BOOL compiled = ((BOOL (*)(id, SEL, id, NSDictionary *, unsigned int,
-                               NSError **))objc_msgSend)(
-        _client, compileSelector, compileModel, compileOptions, _qos,
-        &compileError);
+    BOOL compiled = NO;
+    @synchronized (self) {
+        compiled = ((BOOL (*)(id, SEL, id, NSDictionary *, unsigned int,
+                              NSError **))objc_msgSend)(
+            client, compileSelector, compileModel, compileOptions, qos,
+            &compileError);
+    }
     NSDictionary *attributes = KRWSafeValue(compileModel, @"modelAttributes");
     id compiledInputObject = attributes[@"CompiledInputSourceFileName"];
     NSString *compiledInput =
@@ -970,9 +992,9 @@ static BOOL KRWDirectLoadClonedModel(
     NSString *loadKey = [NSString stringWithFormat:
         @"krw-h12-clone-load-%@", uuid];
     id model = ((id (*)(id, SEL, id, id, id))objc_msgSend)(
-        (id)_modelClass, modelSelector, clonedCarrierURL, loadKey,
+        (id)modelClass, modelSelector, clonedCarrierURL, loadKey,
         @"krw-h12-clone-constants");
-    if (!model || ![model respondsToSelector:_handleSelector]) {
+    if (!model || ![model respondsToSelector:handleSelector]) {
         [fileManager removeItemAtURL:packageURL error:nil];
         if (error) *error = KRWTransportError(
             27, @"failed to construct cloned H12 carrier model");
@@ -985,8 +1007,11 @@ static BOOL KRWDirectLoadClonedModel(
     };
     SEL connectionSelector = NSSelectorFromString(
         @"connectionForLoadingModel:options:");
-    id loadConnection = ((id (*)(id, SEL, id, id))objc_msgSend)(
-        _client, connectionSelector, model, options);
+    id loadConnection = nil;
+    @synchronized (self) {
+        loadConnection = ((id (*)(id, SEL, id, id))objc_msgSend)(
+            client, connectionSelector, model, options);
+    }
     if (!loadConnection) {
         [fileManager removeItemAtURL:packageURL error:nil];
         if (error) *error = KRWTransportError(
@@ -994,7 +1019,9 @@ static BOOL KRWDirectLoadClonedModel(
         return nil;
     }
 
-    [_heldObjects addObjectsFromArray:@[packageURL, model, options, data]];
+    @synchronized (self) {
+        [_heldObjects addObjectsFromArray:@[packageURL, model, options, data]];
+    }
     KRWAppendLoadJournal([NSString stringWithFormat:
         @"CLONE_BEGIN seq=%lu tag=%@ file=%@ clone=%@",
         (unsigned long)sequence, tag, packageName, clonedCarrierPath]);
@@ -1008,7 +1035,7 @@ static BOOL KRWDirectLoadClonedModel(
     // The clone route used to load exactly once. The larger H12 read
     // carrier can be refused with an ANE createProgramInstance resource
     // error while zero-carrier programs are still inside their post-load
-    // unload window, so retry the same clone after a short delay.
+    // unload window, so drain pending unloads and retry outside @synchronized.
     for (NSUInteger attempt = 1;
          attempt <= KRWLoadRetryLimit; ++attempt) {
         loadError = nil;
@@ -1016,9 +1043,11 @@ static BOOL KRWDirectLoadClonedModel(
         programHandle = 0;
         numInputs = 0;
         numOutputs = 0;
-        loaded = KRWDirectLoadClonedModel(
-            loadConnection, model, options, _qos, &loadError, &caught,
-            &programHandle, &numInputs, &numOutputs);
+        @synchronized (self) {
+            loaded = KRWDirectLoadClonedModel(
+                loadConnection, model, options, qos, &loadError, &caught,
+                &programHandle, &numInputs, &numOutputs);
+        }
         if (loaded || caught ||
             !KRWIsTransientResourceError(loadError) ||
             attempt == KRWLoadRetryLimit) {
@@ -1029,6 +1058,7 @@ static BOOL KRWDirectLoadClonedModel(
             (unsigned long)sequence, (unsigned long)attempt,
             (unsigned long)(attempt + 1),
             (unsigned int)(KRWLoadRetryDelayUS / 1000), tag]);
+        [self drainPendingUnloadsWithTimeout:5.0 error:nil];
         usleep(KRWLoadRetryDelayUS);
     }
     uint64_t loadEnded = mach_continuous_time();
@@ -1060,8 +1090,10 @@ static BOOL KRWDirectLoadClonedModel(
             options:options data:data url:packageURL sequence:sequence
             tag:tag];
     } else {
-        for (id object in loadObjects) {
-            KRWRemoveHeldObject(_heldObjects, object);
+        @synchronized (self) {
+            for (id object in loadObjects) {
+                KRWRemoveHeldObject(_heldObjects, object);
+            }
         }
         [fileManager removeItemAtURL:packageURL error:nil];
     }
@@ -1101,159 +1133,192 @@ static BOOL KRWDirectLoadClonedModel(
         }
         if (![self waitForLoadCapacityWithTimeout:KRWLoadAdmissionTimeout
                                              error:error]) return nil;
+        BOOL useH12Clone = NO;
+        NSURL *modelDirectory = nil;
+        NSUInteger sequence = 0;
+        Class modelClass = Nil;
+        SEL modelSelector = NULL;
+        SEL loadSelector = NULL;
+        SEL handleSelector = NULL;
+        SEL inputsSelector = NULL;
+        SEL outputsSelector = NULL;
+        id client = nil;
+        unsigned int qos = 0;
+        BOOL stopReadRetries = NO;
         @synchronized (self) {
             if (!data.length || !tag.length) {
                 if (error) *error = KRWTransportError(4,
                     @"empty model or tag");
                 return nil;
             }
-
-            if (_useH12CloneTransport) {
-                return [self loadH12ClonedModelData:data tag:tag
-                                             error:error];
+            useH12Clone = _useH12CloneTransport;
+            if (!useH12Clone) {
+                modelDirectory = _modelDirectory;
+                sequence = ++_sequence;
+                modelClass = _modelClass;
+                modelSelector = _modelSelector;
+                loadSelector = _loadSelector;
+                handleSelector = _handleSelector;
+                inputsSelector = _inputsSelector;
+                outputsSelector = _outputsSelector;
+                client = _client;
+                qos = _qos;
+                stopReadRetries = _stopReadRetriesAfterObservedStore;
             }
+        }
+        if (useH12Clone) {
+            return [self loadH12ClonedModelData:data tag:tag error:error];
+        }
 
-            NSString *safeTag = [[tag componentsSeparatedByCharactersInSet:
-                [NSCharacterSet alphanumericCharacterSet].invertedSet]
-                componentsJoinedByString:@"-"];
-            NSString *uuid = NSUUID.UUID.UUIDString;
-            NSString *filename = [NSString stringWithFormat:
-                @"%04lu-%@-%@.hwx", (unsigned long)++_sequence,
-                safeTag, uuid];
-            NSURL *url = [_modelDirectory
-                URLByAppendingPathComponent:filename];
-            NSError *writeError = nil;
-            if (![data writeToURL:url options:0 error:&writeError]) {
-                if (error) *error = writeError;
-                return nil;
-            }
+        NSString *safeTag = [[tag componentsSeparatedByCharactersInSet:
+            [NSCharacterSet alphanumericCharacterSet].invertedSet]
+            componentsJoinedByString:@"-"];
+        NSString *uuid = NSUUID.UUID.UUIDString;
+        NSString *filename = [NSString stringWithFormat:
+            @"%04lu-%@-%@.hwx", (unsigned long)sequence,
+            safeTag, uuid];
+        NSURL *url = [modelDirectory
+            URLByAppendingPathComponent:filename];
+        NSError *writeError = nil;
+        if (![data writeToURL:url options:0 error:&writeError]) {
+            if (error) *error = writeError;
+            return nil;
+        }
 
-            NSString *key = [NSString stringWithFormat:@"krw-%@", uuid];
-            id model = ((id (*)(id, SEL, id, id))objc_msgSend)(
-                (id)_modelClass, _modelSelector, url, key);
-            if (!model || ![model respondsToSelector:_handleSelector]) {
-                if (error) *error = KRWTransportError(
-                    5, @"_ANEModel creation failed");
-                return nil;
-            }
-            uint64_t preHandle = ((uint64_t (*)(id, SEL))objc_msgSend)(
-                model, _handleSelector);
-            if (preHandle != 0) {
-                if (error) *error = KRWTransportError(
-                    6, @"new model has a nonzero handle");
-                return nil;
-            }
+        NSString *key = [NSString stringWithFormat:@"krw-%@", uuid];
+        id model = ((id (*)(id, SEL, id, id))objc_msgSend)(
+            (id)modelClass, modelSelector, url, key);
+        if (!model || ![model respondsToSelector:handleSelector]) {
+            if (error) *error = KRWTransportError(
+                5, @"_ANEModel creation failed");
+            return nil;
+        }
+        uint64_t preHandle = ((uint64_t (*)(id, SEL))objc_msgSend)(
+            model, handleSelector);
+        if (preHandle != 0) {
+            if (error) *error = KRWTransportError(
+                6, @"new model has a nonzero handle");
+            return nil;
+        }
 
-            NSDictionary *options = @{
-                @"kANEFModelType": @"kANEFModelPreCompiled",
-                @"kANEFPerformanceStatsMask": @2,
-            };
+        NSDictionary *options = @{
+            @"kANEFModelType": @"kANEFModelPreCompiled",
+            @"kANEFPerformanceStatsMask": @2,
+        };
 
-            // Retain every object through the private call and the delayed
-            // unload. A completed malformed model is unloaded only after its
-            // mapped-store visibility window; rejected models are released
-            // immediately below.
+        // Retain every object through the private call and the delayed
+        // unload. A completed malformed model is unloaded only after its
+        // mapped-store visibility window; rejected models are released
+        // immediately below.
+        @synchronized (self) {
             [_heldObjects addObjectsFromArray:@[url, model, options, data]];
+        }
 
-            NSError *loadError = nil;
-            BOOL loaded = NO;
-            NSException *caught = nil;
-            NSUInteger attempts = 0;
-            uint64_t loadStarted = mach_continuous_time();
-            for (NSUInteger attempt = 1;
-                 attempt <= KRWLoadRetryLimit; ++attempt) {
-                attempts = attempt;
-                loadError = nil;
-                caught = nil;
-                KRWAppendLoadJournal([NSString stringWithFormat:
-                    @"BEGIN seq=%lu attempt=%lu/%lu tag=%@ file=%@",
-                    (unsigned long)_sequence, (unsigned long)attempt,
-                    (unsigned long)KRWLoadRetryLimit, tag, filename]);
+        NSError *loadError = nil;
+        BOOL loaded = NO;
+        NSException *caught = nil;
+        NSUInteger attempts = 0;
+        uint64_t loadStarted = mach_continuous_time();
+        for (NSUInteger attempt = 1;
+             attempt <= KRWLoadRetryLimit; ++attempt) {
+            attempts = attempt;
+            loadError = nil;
+            caught = nil;
+            KRWAppendLoadJournal([NSString stringWithFormat:
+                @"BEGIN seq=%lu attempt=%lu/%lu tag=%@ file=%@",
+                (unsigned long)sequence, (unsigned long)attempt,
+                (unsigned long)KRWLoadRetryLimit, tag, filename]);
+            @synchronized (self) {
                 @try {
                     loaded = ((BOOL (*)(id, SEL, id, id, unsigned int,
                                         NSError **))objc_msgSend)(
-                        _client, _loadSelector, model, options, _qos,
+                        client, loadSelector, model, options, qos,
                         &loadError);
                 } @catch (NSException *exception) {
                     caught = exception;
                 }
-                KRWAppendLoadJournal([NSString stringWithFormat:
-                    @"RETURN seq=%lu attempt=%lu tag=%@ loaded=%d exception=%d error=%@",
-                    (unsigned long)_sequence, (unsigned long)attempt, tag,
-                    loaded, caught != nil,
-                    caught ? caught.description : KRWErrorChain(loadError)]);
-                // Socket setup accepts this failure only after its own
-                // copyout and exact relay-restore checks. A second ANE load
-                // cannot improve a store that already reached the relay.
-                if (_stopReadRetriesAfterObservedStore &&
-                    [tag hasPrefix:@"read-"] &&
-                    KRWIsReadPostStoreReject(loadError)) {
-                    KRWAppendLoadJournal([NSString stringWithFormat:
-                        @"READ_POST_STORE seq=%lu attempt=%lu tag=%@",
-                        (unsigned long)_sequence, (unsigned long)attempt, tag]);
-                    break;
-                }
-                if (loaded || caught ||
-                    !KRWIsTransientResourceError(loadError) ||
-                    attempt == KRWLoadRetryLimit) {
-                    break;
-                }
-                KRWAppendLoadJournal([NSString stringWithFormat:
-                    @"RETRY seq=%lu completed_attempt=%lu next_attempt=%lu delay_ms=%u reason=no-ane-resources",
-                    (unsigned long)_sequence, (unsigned long)attempt,
-                    (unsigned long)(attempt + 1),
-                    (unsigned int)(KRWLoadRetryDelayUS / 1000)]);
-                usleep(KRWLoadRetryDelayUS);
-            }
-            uint64_t loadEnded = mach_continuous_time();
-            static mach_timebase_info_data_t timebase;
-            static dispatch_once_t timebaseOnce;
-            dispatch_once(&timebaseOnce,
-                ^{ mach_timebase_info(&timebase); });
-
-            KRWModelLoadResult *result = [KRWModelLoadResult new];
-            result.tag = tag;
-            result.modelFilename = filename;
-            result.loaded = loaded;
-            result.exceptionRaised = caught != nil;
-            result.loadError = loadError;
-            result.errorChain = caught ? caught.description :
-                KRWErrorChain(loadError);
-            result.loadDurationNS = (loadEnded - loadStarted) *
-                timebase.numer / timebase.denom;
-            if (!caught) {
-                result.programHandle =
-                    ((uint64_t (*)(id, SEL))objc_msgSend)(
-                        model, _handleSelector);
-                if ([model respondsToSelector:_inputsSelector]) {
-                    result.numInputs =
-                        ((uint32_t (*)(id, SEL))objc_msgSend)(
-                            model, _inputsSelector);
-                }
-                if ([model respondsToSelector:_outputsSelector]) {
-                    result.numOutputs =
-                        ((uint32_t (*)(id, SEL))objc_msgSend)(
-                            model, _outputsSelector);
-                }
             }
             KRWAppendLoadJournal([NSString stringWithFormat:
-                @"END seq=%lu attempts=%lu tag=%@ handle=%llu inputs=%u outputs=%u",
-                (unsigned long)_sequence, (unsigned long)attempts, tag,
-                result.programHandle, result.numInputs, result.numOutputs]);
-            NSArray *loadObjects = @[url, model, options, data];
-            if (result.programHandle != 0) {
-                result.unloadTicket = [self scheduleUnloadModel:model
-                    options:options data:data url:url sequence:_sequence
-                    tag:tag];
-            } else {
+                @"RETURN seq=%lu attempt=%lu tag=%@ loaded=%d exception=%d error=%@",
+                (unsigned long)sequence, (unsigned long)attempt, tag,
+                loaded, caught != nil,
+                caught ? caught.description : KRWErrorChain(loadError)]);
+            // Socket setup accepts this failure only after its own
+            // copyout and exact relay-restore checks. A second ANE load
+            // cannot improve a store that already reached the relay.
+            if (stopReadRetries &&
+                [tag hasPrefix:@"read-"] &&
+                KRWIsReadPostStoreReject(loadError)) {
+                KRWAppendLoadJournal([NSString stringWithFormat:
+                    @"READ_POST_STORE seq=%lu attempt=%lu tag=%@",
+                    (unsigned long)sequence, (unsigned long)attempt, tag]);
+                break;
+            }
+            if (loaded || caught ||
+                !KRWIsTransientResourceError(loadError) ||
+                attempt == KRWLoadRetryLimit) {
+                break;
+            }
+            KRWAppendLoadJournal([NSString stringWithFormat:
+                @"RETRY seq=%lu completed_attempt=%lu next_attempt=%lu delay_ms=%u reason=no-ane-resources",
+                (unsigned long)sequence, (unsigned long)attempt,
+                (unsigned long)(attempt + 1),
+                (unsigned int)(KRWLoadRetryDelayUS / 1000)]);
+            // Release @synchronized(self) before draining/sleeping so the
+            // cleanup queue can execute pending ANE unloads.
+            [self drainPendingUnloadsWithTimeout:5.0 error:nil];
+            usleep(KRWLoadRetryDelayUS);
+        }
+        uint64_t loadEnded = mach_continuous_time();
+        static mach_timebase_info_data_t timebase;
+        static dispatch_once_t timebaseOnce;
+        dispatch_once(&timebaseOnce,
+            ^{ mach_timebase_info(&timebase); });
+
+        KRWModelLoadResult *result = [KRWModelLoadResult new];
+        result.tag = tag;
+        result.modelFilename = filename;
+        result.loaded = loaded;
+        result.exceptionRaised = caught != nil;
+        result.loadError = loadError;
+        result.errorChain = caught ? caught.description :
+            KRWErrorChain(loadError);
+        result.loadDurationNS = (loadEnded - loadStarted) *
+            timebase.numer / timebase.denom;
+        if (!caught) {
+            result.programHandle =
+                ((uint64_t (*)(id, SEL))objc_msgSend)(
+                    model, handleSelector);
+            if ([model respondsToSelector:inputsSelector]) {
+                result.numInputs =
+                    ((uint32_t (*)(id, SEL))objc_msgSend)(
+                        model, inputsSelector);
+            }
+            if ([model respondsToSelector:outputsSelector]) {
+                result.numOutputs =
+                    ((uint32_t (*)(id, SEL))objc_msgSend)(
+                        model, outputsSelector);
+            }
+        }
+        KRWAppendLoadJournal([NSString stringWithFormat:
+            @"END seq=%lu attempts=%lu tag=%@ handle=%llu inputs=%u outputs=%u",
+            (unsigned long)sequence, (unsigned long)attempts, tag,
+            result.programHandle, result.numInputs, result.numOutputs]);
+        NSArray *loadObjects = @[url, model, options, data];
+        if (result.programHandle != 0) {
+            result.unloadTicket = [self scheduleUnloadModel:model
+                options:options data:data url:url sequence:sequence
+                tag:tag];
+        } else {
+            @synchronized (self) {
                 for (id object in loadObjects) {
                     KRWRemoveHeldObject(_heldObjects, object);
                 }
-                [[NSFileManager defaultManager] removeItemAtURL:url
-                                                           error:nil];
             }
-            return result;
+            [[NSFileManager defaultManager] removeItemAtURL:url
+                                                       error:nil];
         }
+        return result;
     } @finally {
         [admissionLock unlock];
     }

@@ -64,8 +64,9 @@
      (unsigned long long)vmFirstPPN, (unsigned long long)pmapPages];
 
     uint64_t paptTable = KPStripKernelPtr39(paptTablePtr);
-    if (KPIsKernelPtr39(paptTable) && paptCount > 0 && paptCount <= 16) {
-        for (uint32_t i = 0; i < paptCount; i++) {
+    if (KPIsKernelPtr39(paptTable) && paptCount > 0 && paptCount <= 512) {
+        uint32_t sampleCount = paptCount < 4 ? paptCount : 4;
+        for (uint32_t i = 0; i < sampleCount; i++) {
             uint64_t entry = paptTable + (uint64_t)i * 24ULL;
             uint64_t physBase = 0, spanSize = 0, flags = 0;
             if (!KPRead64(entry, &physBase) ||
@@ -76,6 +77,9 @@
             }
             [report appendFormat:@"  papt[%u]: phys=0x%016llx size=0x%llx flags=0x%llx\n",
              i, (unsigned long long)physBase, (unsigned long long)spanSize, (unsigned long long)flags];
+        }
+        if (paptCount > sampleCount) {
+            [report appendFormat:@"  ... (%u of %u ranges sampled)\n", sampleCount, paptCount];
         }
     } else {
         [report appendString:@"  papt_ranges pointer/count outside safe XNU inspection range\n"];
