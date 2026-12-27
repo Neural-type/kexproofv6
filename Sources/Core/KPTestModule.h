@@ -1,0 +1,24 @@
+// Sources/Core/KPTestModule.h
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(NSInteger, KPTestSection) {
+    KPTestSectionKRW = 0,
+    KPTestSectionStage3BranchB,
+    KPTestSectionStage3BranchA,
+    KPTestSectionDevice
+};
+
+@protocol KPTestModule <NSObject>
+@property (nonatomic, copy, readonly) NSString *identifier;
+@property (nonatomic, copy, readonly) NSString *title;
+@property (nonatomic, copy, readonly) NSString *subtitle;
+@property (nonatomic, copy, readonly) NSString *icon;
+@property (nonatomic, assign, readonly) KPTestSection section;
+- (NSString *)runReport;
+@optional
+@property (nonatomic, assign, readonly) BOOL excludedFromRunAll;
+@end
+
+NS_ASSUME_NONNULL_END

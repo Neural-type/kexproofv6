@@ -1,0 +1,11 @@
+.DS_Store
+build*/
+DerivedData/
+dist/
+out/
+*.ipa
+*.zip
+*.xcuserstate
+xcuserdata/
+__pycache__/
+*.py[cod]

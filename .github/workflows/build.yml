@@ -1,0 +1,81 @@
+name: Build KexProofV6 IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static audit
+        run: python3 tests/audit_static.py
+
+      - name: Select latest Xcode and inspect iOS SDK
+        id: sdk
+        run: |
+          LATEST_XCODE="$(ls -d /Applications/Xcode*.app | sort -V | tail -n1)"
+          if [ -n "$LATEST_XCODE" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks
+          SDK_VER="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "sdk_ver=$SDK_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build unsigned arm64e app
+        run: |
+          set -euo pipefail
+          EXTRA_ARGS=()
+          if [ "$(printf '%s\n' "27.0" "${{ steps.sdk.outputs.sdk_ver }}" | sort -V | head -n1)" != "27.0" ]; then
+            echo "Adjusting IPHONEOS_DEPLOYMENT_TARGET override to ${{ steps.sdk.outputs.sdk_ver }}"
+            EXTRA_ARGS+=("IPHONEOS_DEPLOYMENT_TARGET=${{ steps.sdk.outputs.sdk_ver }}")
+          fi
+          xcodebuild \
+            -project KexProofV6.xcodeproj \
+            -scheme KexProofV6 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64e \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            "${EXTRA_ARGS[@]}" \
+            build
+
+      - name: Verify arm64e Mach-O and package IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/KexProofV6.app"
+          test -d "$APP_PATH"
+          BIN="$APP_PATH/KexProofV6"
+          test -f "$BIN"
+          file "$BIN"
+          python3 - "$BIN" <<'EOF'
+          import struct, sys
+          with open(sys.argv[1], "rb") as fh:
+              magic, cputype, subtype = struct.unpack("<III", fh.read(12))
+          assert magic == 0xFEEDFACF, hex(magic)
+          assert cputype == 0x0100000C, hex(cputype)
+          assert (subtype & 0x00FFFFFF) == 2, hex(subtype)
+          EOF
+          mkdir -p build/Payload dist
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -qry ../dist/KexProofV6-arm64e.ipa Payload)
+          ls -lh dist/KexProofV6-arm64e.ipa
+          shasum -a 256 dist/KexProofV6-arm64e.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KexProofV6-arm64e
+          path: dist/KexProofV6-arm64e.ipa
+          retention-days: 30

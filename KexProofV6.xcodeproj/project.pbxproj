@@ -1,0 +1,557 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* main.m */; };
+		B10000000000000000000002 /* KPAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000003 /* KPAppDelegate.m */; };
+		B10000000000000000000003 /* KPSceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000005 /* KPSceneDelegate.m */; };
+		B10000000000000000000004 /* KPViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000007 /* KPViewController.m */; };
+		B10000000000000000000005 /* KPLog.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000009 /* KPLog.m */; };
+		B10000000000000000000006 /* KPLogTerminalView.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000B /* KPLogTerminalView.m */; };
+		B10000000000000000000007 /* KPLogViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000D /* KPLogViewController.m */; };
+		B10000000000000000000008 /* KPReportStore.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000000F /* KPReportStore.m */; };
+		B10000000000000000000009 /* KPStatusView.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000011 /* KPStatusView.m */; };
+		B1000000000000000000000A /* KPTestCell.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000013 /* KPTestCell.m */; };
+		B1000000000000000000000B /* KPGoalPipelineView.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000015 /* KPGoalPipelineView.m */; };
+		B1000000000000000000000C /* KPTerminusKRWModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000019 /* KPTerminusKRWModule.m */; };
+		B1000000000000000000000D /* KPStage3BoundaryProbeModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000001C /* KPStage3BoundaryProbeModule.m */; };
+		B1000000000000000000000E /* KPStage3PAPTCarrierModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000001E /* KPStage3PAPTCarrierModule.m */; };
+		B1000000000000000000000F /* KPStage3RemoteCallProbeModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000020 /* KPStage3RemoteCallProbeModule.m */; };
+		B10000000000000000000010 /* KPStage3IOSurfaceRaceModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000022 /* KPStage3IOSurfaceRaceModule.m */; };
+		B10000000000000000000011 /* KPStage3IOMFBDisplayModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000024 /* KPStage3IOMFBDisplayModule.m */; };
+		B10000000000000000000012 /* KPStage3IOKitSweepModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000026 /* KPStage3IOKitSweepModule.m */; };
+		B10000000000000000000013 /* KPStage3VMCompressionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000028 /* KPStage3VMCompressionModule.m */; };
+		B10000000000000000000014 /* KPStage3XPCServicesModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000002A /* KPStage3XPCServicesModule.m */; };
+		B10000000000000000000015 /* KPDeviceInfoModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000002C /* KPDeviceInfoModule.m */; };
+		B10000000000000000000020 /* krw.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000032 /* krw.m */; };
+		B10000000000000000000021 /* hwx_layout.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000034 /* hwx_layout.m */; };
+		B10000000000000000000022 /* krw_api.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000035 /* krw_api.m */; };
+		B10000000000000000000023 /* libkrw_conformance.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000037 /* libkrw_conformance.m */; };
+		B10000000000000000000024 /* target_profile.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000039 /* target_profile.m */; };
+		B10000000000000000000025 /* transport.m in Sources */ = {isa = PBXBuildFile; fileRef = B2000000000000000000003B /* transport.m */; };
+		B10000000000000000000026 /* kaslr_slide.c in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000041 /* kaslr_slide.c */; };
+		B10000000000000000000027 /* leak.c in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000043 /* leak.c */; };
+		B10000000000000000000028 /* appledb.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000050 /* appledb.m */; };
+		B10000000000000000000029 /* grabkernel.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000051 /* grabkernel.m */; };
+		B1000000000000000000002A /* utils.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000052 /* utils.m */; };
+		B1000000000000000000002B /* partial.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000053 /* partial.m */; };
+		B10000000000000000000030 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000060 /* UIKit.framework */; };
+		B10000000000000000000031 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000061 /* IOKit.framework */; };
+		B10000000000000000000032 /* IOSurface.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000062 /* IOSurface.framework */; };
+		B10000000000000000000033 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000063 /* Security.framework */; };
+		B10000000000000000000040 /* read_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000070 /* read_template.hwx */; };
+		B10000000000000000000041 /* read_h12_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000071 /* read_h12_template.hwx */; };
+		B10000000000000000000042 /* write_max_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000072 /* write_max_template.hwx */; };
+		B10000000000000000000043 /* write_exact6_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000073 /* write_exact6_template.hwx */; };
+		B10000000000000000000044 /* zero_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000074 /* zero_template.hwx */; };
+		B10000000000000000000045 /* zero_h12_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000075 /* zero_h12_template.hwx */; };
+		B10000000000000000000046 /* zero_h18_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000076 /* zero_h18_template.hwx */; };
+		B10000000000000000000047 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000077 /* assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B20000000000000000000001 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		B20000000000000000000002 /* KPAppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPAppDelegate.h; sourceTree = "<group>"; };
+		B20000000000000000000003 /* KPAppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPAppDelegate.m; sourceTree = "<group>"; };
+		B20000000000000000000004 /* KPSceneDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPSceneDelegate.h; sourceTree = "<group>"; };
+		B20000000000000000000005 /* KPSceneDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPSceneDelegate.m; sourceTree = "<group>"; };
+		B20000000000000000000006 /* KPViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPViewController.h; sourceTree = "<group>"; };
+		B20000000000000000000007 /* KPViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPViewController.m; sourceTree = "<group>"; };
+		B20000000000000000000008 /* KPLog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPLog.h; sourceTree = "<group>"; };
+		B20000000000000000000009 /* KPLog.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPLog.m; sourceTree = "<group>"; };
+		B2000000000000000000000A /* KPLogTerminalView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPLogTerminalView.h; sourceTree = "<group>"; };
+		B2000000000000000000000B /* KPLogTerminalView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPLogTerminalView.m; sourceTree = "<group>"; };
+		B2000000000000000000000C /* KPLogViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPLogViewController.h; sourceTree = "<group>"; };
+		B2000000000000000000000D /* KPLogViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPLogViewController.m; sourceTree = "<group>"; };
+		B2000000000000000000000E /* KPReportStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPReportStore.h; sourceTree = "<group>"; };
+		B2000000000000000000000F /* KPReportStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPReportStore.m; sourceTree = "<group>"; };
+		B20000000000000000000010 /* KPStatusView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStatusView.h; sourceTree = "<group>"; };
+		B20000000000000000000011 /* KPStatusView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStatusView.m; sourceTree = "<group>"; };
+		B20000000000000000000012 /* KPTestCell.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPTestCell.h; sourceTree = "<group>"; };
+		B20000000000000000000013 /* KPTestCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPTestCell.m; sourceTree = "<group>"; };
+		B20000000000000000000014 /* KPGoalPipelineView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPGoalPipelineView.h; sourceTree = "<group>"; };
+		B20000000000000000000015 /* KPGoalPipelineView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPGoalPipelineView.m; sourceTree = "<group>"; };
+		B20000000000000000000016 /* KPSoftSymbols.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPSoftSymbols.h; sourceTree = "<group>"; };
+		B20000000000000000000017 /* KPTestModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPTestModule.h; sourceTree = "<group>"; };
+		B20000000000000000000018 /* KPTerminusKRWModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPTerminusKRWModule.h; sourceTree = "<group>"; };
+		B20000000000000000000019 /* KPTerminusKRWModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPTerminusKRWModule.m; sourceTree = "<group>"; };
+		B2000000000000000000001A /* KPStage3KernelHelpers.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3KernelHelpers.h; sourceTree = "<group>"; };
+		B2000000000000000000001B /* KPStage3BoundaryProbeModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3BoundaryProbeModule.h; sourceTree = "<group>"; };
+		B2000000000000000000001C /* KPStage3BoundaryProbeModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3BoundaryProbeModule.m; sourceTree = "<group>"; };
+		B2000000000000000000001D /* KPStage3PAPTCarrierModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3PAPTCarrierModule.h; sourceTree = "<group>"; };
+		B2000000000000000000001E /* KPStage3PAPTCarrierModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3PAPTCarrierModule.m; sourceTree = "<group>"; };
+		B2000000000000000000001F /* KPStage3RemoteCallProbeModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3RemoteCallProbeModule.h; sourceTree = "<group>"; };
+		B20000000000000000000020 /* KPStage3RemoteCallProbeModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3RemoteCallProbeModule.m; sourceTree = "<group>"; };
+		B20000000000000000000021 /* KPStage3IOSurfaceRaceModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3IOSurfaceRaceModule.h; sourceTree = "<group>"; };
+		B20000000000000000000022 /* KPStage3IOSurfaceRaceModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3IOSurfaceRaceModule.m; sourceTree = "<group>"; };
+		B20000000000000000000023 /* KPStage3IOMFBDisplayModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3IOMFBDisplayModule.h; sourceTree = "<group>"; };
+		B20000000000000000000024 /* KPStage3IOMFBDisplayModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3IOMFBDisplayModule.m; sourceTree = "<group>"; };
+		B20000000000000000000025 /* KPStage3IOKitSweepModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3IOKitSweepModule.h; sourceTree = "<group>"; };
+		B20000000000000000000026 /* KPStage3IOKitSweepModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3IOKitSweepModule.m; sourceTree = "<group>"; };
+		B20000000000000000000027 /* KPStage3VMCompressionModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3VMCompressionModule.h; sourceTree = "<group>"; };
+		B20000000000000000000028 /* KPStage3VMCompressionModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3VMCompressionModule.m; sourceTree = "<group>"; };
+		B20000000000000000000029 /* KPStage3XPCServicesModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPStage3XPCServicesModule.h; sourceTree = "<group>"; };
+		B2000000000000000000002A /* KPStage3XPCServicesModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPStage3XPCServicesModule.m; sourceTree = "<group>"; };
+		B2000000000000000000002B /* KPDeviceInfoModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPDeviceInfoModule.h; sourceTree = "<group>"; };
+		B2000000000000000000002C /* KPDeviceInfoModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPDeviceInfoModule.m; sourceTree = "<group>"; };
+		B20000000000000000000030 /* krw.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = krw.h; sourceTree = "<group>"; };
+		B20000000000000000000031 /* krw_internal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = krw_internal.h; sourceTree = "<group>"; };
+		B20000000000000000000032 /* krw.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = krw.m; sourceTree = "<group>"; };
+		B20000000000000000000033 /* hwx_layout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = hwx_layout.h; sourceTree = "<group>"; };
+		B20000000000000000000034 /* hwx_layout.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = hwx_layout.m; sourceTree = "<group>"; };
+		B20000000000000000000035 /* krw_api.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = krw_api.m; sourceTree = "<group>"; };
+		B20000000000000000000036 /* libkrw_conformance.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = libkrw_conformance.h; sourceTree = "<group>"; };
+		B20000000000000000000037 /* libkrw_conformance.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = libkrw_conformance.m; sourceTree = "<group>"; };
+		B20000000000000000000038 /* target_profile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = target_profile.h; sourceTree = "<group>"; };
+		B20000000000000000000039 /* target_profile.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = target_profile.m; sourceTree = "<group>"; };
+		B2000000000000000000003A /* transport.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = transport.h; sourceTree = "<group>"; };
+		B2000000000000000000003B /* transport.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = transport.m; sourceTree = "<group>"; };
+		B20000000000000000000040 /* kaslr_slide.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = kaslr_slide.h; sourceTree = "<group>"; };
+		B20000000000000000000041 /* kaslr_slide.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = kaslr_slide.c; sourceTree = "<group>"; };
+		B20000000000000000000042 /* kaslr_log.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = kaslr_log.h; sourceTree = "<group>"; };
+		B20000000000000000000043 /* leak.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = leak.c; sourceTree = "<group>"; };
+		B20000000000000000000044 /* leak.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = leak.h; sourceTree = "<group>"; };
+		B20000000000000000000050 /* appledb.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = libgrabkernel2/src/appledb.m; sourceTree = "<group>"; };
+		B20000000000000000000051 /* grabkernel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = libgrabkernel2/src/grabkernel.m; sourceTree = "<group>"; };
+		B20000000000000000000052 /* utils.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = libgrabkernel2/src/utils.m; sourceTree = "<group>"; };
+		B20000000000000000000053 /* partial.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = partial/src/partial.m; sourceTree = "<group>"; };
+		B20000000000000000000054 /* grabkernel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = libgrabkernel2/include/grabkernel.h; sourceTree = "<group>"; };
+		B20000000000000000000055 /* appledb.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = libgrabkernel2/include/appledb.h; sourceTree = "<group>"; };
+		B20000000000000000000056 /* utils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = libgrabkernel2/include/utils.h; sourceTree = "<group>"; };
+		B20000000000000000000057 /* partial.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = partial/include/partial.h; sourceTree = "<group>"; };
+		B20000000000000000000058 /* partial_private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = partial/include/partial_private.h; sourceTree = "<group>"; };
+		B20000000000000000000060 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		B20000000000000000000061 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		B20000000000000000000062 /* IOSurface.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOSurface.framework; path = System/Library/Frameworks/IOSurface.framework; sourceTree = SDKROOT; };
+		B20000000000000000000063 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		B2000000000000000000006F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B20000000000000000000070 /* read_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = read_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000071 /* read_h12_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = read_h12_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000072 /* write_max_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = write_max_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000073 /* write_exact6_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = write_exact6_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000074 /* zero_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = zero_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000075 /* zero_h12_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = zero_h12_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000076 /* zero_h18_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = zero_h18_template.hwx; sourceTree = "<group>"; };
+		B20000000000000000000077 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
+		B20000000000000000000080 /* KexProofV6.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KexProofV6.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B30000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000030 /* UIKit.framework in Frameworks */,
+				B10000000000000000000031 /* IOKit.framework in Frameworks */,
+				B10000000000000000000032 /* IOSurface.framework in Frameworks */,
+				B10000000000000000000033 /* Security.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B40000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				B40000000000000000000002 /* Sources/App */,
+				B40000000000000000000003 /* Sources/Core */,
+				B40000000000000000000004 /* Sources/Modules */,
+				B40000000000000000000005 /* Sources/KRW */,
+				B40000000000000000000006 /* Sources/KASLR */,
+				B40000000000000000000007 /* ThirdParty */,
+				B40000000000000000000008 /* Resources */,
+				B40000000000000000000009 /* Frameworks */,
+				B4000000000000000000000A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B40000000000000000000002 /* Sources/App */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000001 /* main.m */,
+				B20000000000000000000002 /* KPAppDelegate.h */,
+				B20000000000000000000003 /* KPAppDelegate.m */,
+				B20000000000000000000004 /* KPSceneDelegate.h */,
+				B20000000000000000000005 /* KPSceneDelegate.m */,
+				B20000000000000000000006 /* KPViewController.h */,
+				B20000000000000000000007 /* KPViewController.m */,
+			);
+			path = Sources/App;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000003 /* Sources/Core */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000008 /* KPLog.h */,
+				B20000000000000000000009 /* KPLog.m */,
+				B2000000000000000000000A /* KPLogTerminalView.h */,
+				B2000000000000000000000B /* KPLogTerminalView.m */,
+				B2000000000000000000000C /* KPLogViewController.h */,
+				B2000000000000000000000D /* KPLogViewController.m */,
+				B2000000000000000000000E /* KPReportStore.h */,
+				B2000000000000000000000F /* KPReportStore.m */,
+				B20000000000000000000010 /* KPStatusView.h */,
+				B20000000000000000000011 /* KPStatusView.m */,
+				B20000000000000000000012 /* KPTestCell.h */,
+				B20000000000000000000013 /* KPTestCell.m */,
+				B20000000000000000000014 /* KPGoalPipelineView.h */,
+				B20000000000000000000015 /* KPGoalPipelineView.m */,
+				B20000000000000000000016 /* KPSoftSymbols.h */,
+				B20000000000000000000017 /* KPTestModule.h */,
+			);
+			path = Sources/Core;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000004 /* Sources/Modules */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000018 /* KPTerminusKRWModule.h */,
+				B20000000000000000000019 /* KPTerminusKRWModule.m */,
+				B2000000000000000000001A /* KPStage3KernelHelpers.h */,
+				B2000000000000000000001B /* KPStage3BoundaryProbeModule.h */,
+				B2000000000000000000001C /* KPStage3BoundaryProbeModule.m */,
+				B2000000000000000000001D /* KPStage3PAPTCarrierModule.h */,
+				B2000000000000000000001E /* KPStage3PAPTCarrierModule.m */,
+				B2000000000000000000001F /* KPStage3RemoteCallProbeModule.h */,
+				B20000000000000000000020 /* KPStage3RemoteCallProbeModule.m */,
+				B20000000000000000000021 /* KPStage3IOSurfaceRaceModule.h */,
+				B20000000000000000000022 /* KPStage3IOSurfaceRaceModule.m */,
+				B20000000000000000000023 /* KPStage3IOMFBDisplayModule.h */,
+				B20000000000000000000024 /* KPStage3IOMFBDisplayModule.m */,
+				B20000000000000000000025 /* KPStage3IOKitSweepModule.h */,
+				B20000000000000000000026 /* KPStage3IOKitSweepModule.m */,
+				B20000000000000000000027 /* KPStage3VMCompressionModule.h */,
+				B20000000000000000000028 /* KPStage3VMCompressionModule.m */,
+				B20000000000000000000029 /* KPStage3XPCServicesModule.h */,
+				B2000000000000000000002A /* KPStage3XPCServicesModule.m */,
+				B2000000000000000000002B /* KPDeviceInfoModule.h */,
+				B2000000000000000000002C /* KPDeviceInfoModule.m */,
+			);
+			path = Sources/Modules;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000005 /* Sources/KRW */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000030 /* krw.h */,
+				B20000000000000000000031 /* krw_internal.h */,
+				B20000000000000000000032 /* krw.m */,
+				B20000000000000000000033 /* hwx_layout.h */,
+				B20000000000000000000034 /* hwx_layout.m */,
+				B20000000000000000000035 /* krw_api.m */,
+				B20000000000000000000036 /* libkrw_conformance.h */,
+				B20000000000000000000037 /* libkrw_conformance.m */,
+				B20000000000000000000038 /* target_profile.h */,
+				B20000000000000000000039 /* target_profile.m */,
+				B2000000000000000000003A /* transport.h */,
+				B2000000000000000000003B /* transport.m */,
+			);
+			path = Sources/KRW;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000006 /* Sources/KASLR */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000040 /* kaslr_slide.h */,
+				B20000000000000000000041 /* kaslr_slide.c */,
+				B20000000000000000000042 /* kaslr_log.h */,
+				B20000000000000000000044 /* leak.h */,
+				B20000000000000000000043 /* leak.c */,
+			);
+			path = Sources/KASLR;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000007 /* ThirdParty */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000054 /* grabkernel.h */,
+				B20000000000000000000055 /* appledb.h */,
+				B20000000000000000000056 /* utils.h */,
+				B20000000000000000000050 /* appledb.m */,
+				B20000000000000000000051 /* grabkernel.m */,
+				B20000000000000000000052 /* utils.m */,
+				B20000000000000000000057 /* partial.h */,
+				B20000000000000000000058 /* partial_private.h */,
+				B20000000000000000000053 /* partial.m */,
+			);
+			path = ThirdParty;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000008 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B2000000000000000000006F /* Info.plist */,
+				B20000000000000000000070 /* read_template.hwx */,
+				B20000000000000000000071 /* read_h12_template.hwx */,
+				B20000000000000000000072 /* write_max_template.hwx */,
+				B20000000000000000000073 /* write_exact6_template.hwx */,
+				B20000000000000000000074 /* zero_template.hwx */,
+				B20000000000000000000075 /* zero_h12_template.hwx */,
+				B20000000000000000000076 /* zero_h18_template.hwx */,
+				B20000000000000000000077 /* assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		B40000000000000000000009 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000060 /* UIKit.framework */,
+				B20000000000000000000061 /* IOKit.framework */,
+				B20000000000000000000062 /* IOSurface.framework */,
+				B20000000000000000000063 /* Security.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B4000000000000000000000A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B20000000000000000000080 /* KexProofV6.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B50000000000000000000001 /* KexProofV6 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B60000000000000000000002 /* Build configuration list for PBXNativeTarget "KexProofV6" */;
+			buildPhases = (
+				B30000000000000000000002 /* Sources */,
+				B30000000000000000000001 /* Frameworks */,
+				B30000000000000000000003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KexProofV6;
+			productName = KexProofV6;
+			productReference = B20000000000000000000080 /* KexProofV6.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B50000000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					B50000000000000000000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = B60000000000000000000001 /* Build configuration list for PBXProject "KexProofV6" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B40000000000000000000001;
+			productRefGroup = B4000000000000000000000A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B50000000000000000000001 /* KexProofV6 */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B30000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000040 /* read_template.hwx in Resources */,
+				B10000000000000000000041 /* read_h12_template.hwx in Resources */,
+				B10000000000000000000042 /* write_max_template.hwx in Resources */,
+				B10000000000000000000043 /* write_exact6_template.hwx in Resources */,
+				B10000000000000000000044 /* zero_template.hwx in Resources */,
+				B10000000000000000000045 /* zero_h12_template.hwx in Resources */,
+				B10000000000000000000046 /* zero_h18_template.hwx in Resources */,
+				B10000000000000000000047 /* assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B30000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* main.m in Sources */,
+				B10000000000000000000002 /* KPAppDelegate.m in Sources */,
+				B10000000000000000000003 /* KPSceneDelegate.m in Sources */,
+				B10000000000000000000004 /* KPViewController.m in Sources */,
+				B10000000000000000000005 /* KPLog.m in Sources */,
+				B10000000000000000000006 /* KPLogTerminalView.m in Sources */,
+				B10000000000000000000007 /* KPLogViewController.m in Sources */,
+				B10000000000000000000008 /* KPReportStore.m in Sources */,
+				B10000000000000000000009 /* KPStatusView.m in Sources */,
+				B1000000000000000000000A /* KPTestCell.m in Sources */,
+				B1000000000000000000000B /* KPGoalPipelineView.m in Sources */,
+				B1000000000000000000000C /* KPTerminusKRWModule.m in Sources */,
+				B1000000000000000000000D /* KPStage3BoundaryProbeModule.m in Sources */,
+				B1000000000000000000000E /* KPStage3PAPTCarrierModule.m in Sources */,
+				B1000000000000000000000F /* KPStage3RemoteCallProbeModule.m in Sources */,
+				B10000000000000000000010 /* KPStage3IOSurfaceRaceModule.m in Sources */,
+				B10000000000000000000011 /* KPStage3IOMFBDisplayModule.m in Sources */,
+				B10000000000000000000012 /* KPStage3IOKitSweepModule.m in Sources */,
+				B10000000000000000000013 /* KPStage3VMCompressionModule.m in Sources */,
+				B10000000000000000000014 /* KPStage3XPCServicesModule.m in Sources */,
+				B10000000000000000000015 /* KPDeviceInfoModule.m in Sources */,
+				B10000000000000000000020 /* krw.m in Sources */,
+				B10000000000000000000021 /* hwx_layout.m in Sources */,
+				B10000000000000000000022 /* krw_api.m in Sources */,
+				B10000000000000000000023 /* libkrw_conformance.m in Sources */,
+				B10000000000000000000024 /* target_profile.m in Sources */,
+				B10000000000000000000025 /* transport.m in Sources */,
+				B10000000000000000000026 /* kaslr_slide.c in Sources */,
+				B10000000000000000000027 /* leak.c in Sources */,
+				B10000000000000000000028 /* appledb.m in Sources */,
+				B10000000000000000000029 /* grabkernel.m in Sources */,
+				B1000000000000000000002A /* utils.m in Sources */,
+				B1000000000000000000002B /* partial.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B70000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		B70000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = iphoneos;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B70000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = appicon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Sources/App",
+					"$(SRCROOT)/Sources/Core",
+					"$(SRCROOT)/Sources/Modules",
+					"$(SRCROOT)/Sources/KRW",
+					"$(SRCROOT)/Sources/KASLR",
+					"$(SRCROOT)/ThirdParty/libgrabkernel2/include",
+					"$(SRCROOT)/ThirdParty/partial/include",
+				);
+				INFOPLIST_FILE = Resources/Info.plist;
+				MARKETING_VERSION = 6.0.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lcompression",
+					"-lz",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stealth.kexproofv6;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B70000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = appicon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/Sources/App",
+					"$(SRCROOT)/Sources/Core",
+					"$(SRCROOT)/Sources/Modules",
+					"$(SRCROOT)/Sources/KRW",
+					"$(SRCROOT)/Sources/KASLR",
+					"$(SRCROOT)/ThirdParty/libgrabkernel2/include",
+					"$(SRCROOT)/ThirdParty/partial/include",
+				);
+				INFOPLIST_FILE = Resources/Info.plist;
+				MARKETING_VERSION = 6.0.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lcompression",
+					"-lz",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.stealth.kexproofv6;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SUPPORTED_PLATFORMS = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B60000000000000000000001 /* Build configuration list for PBXProject "KexProofV6" */ = {
+			isa = XCBuildConfigurationList;
+			buildConfigurations = (
+				B70000000000000000000001 /* Debug */,
+				B70000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B60000000000000000000002 /* Build configuration list for PBXNativeTarget "KexProofV6" */ = {
+			isa = PBXBuildConfigurationList;
+			buildConfigurations = (
+				B70000000000000000000003 /* Debug */,
+				B70000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B50000000000000000000002 /* Project object */;
+}
