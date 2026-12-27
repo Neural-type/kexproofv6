@@ -32,6 +32,9 @@ def main() -> None:
     pbx = (ROOT / "KexProofV6.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
     assert "PRODUCT_BUNDLE_IDENTIFIER = com.stealth.kexproofv6;" in pbx
     assert "name = KexProofV6;" in pbx
+    assert "isa = XCConfigurationList;" in pbx
+    assert "XCBuildConfigurationList" not in pbx
+    assert "PBXBuildConfigurationList" not in pbx
 
     required_sources = [
         APP / "main.m",

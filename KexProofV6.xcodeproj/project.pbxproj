@@ -534,7 +534,7 @@
 
 /* Begin XCConfigurationList section */
 		B60000000000000000000001 /* Build configuration list for PBXProject "KexProofV6" */ = {
-			isa = XCBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				B70000000000000000000001 /* Debug */,
 				B70000000000000000000002 /* Release */,
@@ -543,7 +543,7 @@
 			defaultConfigurationName = Release;
 		};
 		B60000000000000000000002 /* Build configuration list for PBXNativeTarget "KexProofV6" */ = {
-			isa = PBXBuildConfigurationList;
+			isa = XCConfigurationList;
 			buildConfigurations = (
 				B70000000000000000000003 /* Debug */,
 				B70000000000000000000004 /* Release */,
