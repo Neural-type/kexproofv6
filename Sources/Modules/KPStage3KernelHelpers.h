@@ -39,11 +39,23 @@ static const uint32_t KP24A446UcredRWRefOffset = 0x0;
 static const uint32_t KP24A446UcredRWCredOffset = 0x8;
 
 static const uint32_t KP24A446TaskMapOffset = 0x28;
+static const uint32_t KP24A446TaskThreadsOffset = 0x50;
 static const uint32_t KP24A446TaskItkSpaceOffset = 0x310;
 static const uint32_t KP24A446TaskBsdInfoROOffset = 0x318;
+static const uint32_t KP24A446TaskExcGuardOffset = 0x614;
 static const uint32_t KP24A446VMMapPmapOffset = 0x58;
 static const uint32_t KP24A446IPCSpaceIsTableOffset = 0x48;
 static const uint32_t KP24A446IPCSpaceIsTaskOffset = 0x50;
+static const uint32_t KP24A446IPCEntryObjectOffset = 0x0;
+static const uint32_t KP24A446IPCEntrySize = 0x18;
+static const uint32_t KP24A446IPCPortKobjectOffset = 0x50;
+static const uint32_t KP24A446ThreadCpuDataOffset = 0x1b8;
+static const uint32_t KP24A446ThreadTaskThreadsOffset = 0x400;
+static const uint32_t KP24A446ThreadTroOffset = 0x410;
+static const uint32_t KP24A446ThreadAstOffset = 0x42c;
+static const uint32_t KP24A446ThreadTroProcOffset = 0x18;
+static const uint32_t KP24A446ThreadTroTaskOffset = 0x28;
+static const uint32_t KP24A446CpuPendingAstOffset = 0x4c;
 
 static inline NSString *KPS3SysctlString(const char *name) {
     size_t size = 0;
@@ -74,7 +86,37 @@ static inline BOOL KPRead32(uint64_t kaddr, uint32_t *outVal) {
     return krw_kreadbuf(kaddr, outVal, sizeof(uint32_t)) == KRWStatusOK;
 }
 
-static inline uint64_t KPFindSelfProc24A446(uint64_t slide, NSMutableString *log) {
+static inline BOOL KPReadBuf(uint64_t kaddr, void *outBuf, size_t size) {
+    if (!outBuf || size == 0) return NO;
+    return krw_kreadbuf(kaddr, outBuf, size) == KRWStatusOK;
+}
+
+static inline BOOL KPS3BeginBulkSession(NSMutableString * _Nullable log) {
+    KRWInfo info = krw_info();
+    if (info.sourceGuardSize == 0 || info.bulkReadWindowSize == 0) {
+        return NO;
+    }
+    int st = krw_kread_bulk_session_begin();
+    if (st == KRWStatusOK) {
+        return YES;
+    }
+    if (log) {
+        [log appendFormat:@"  bulk_session_begin skipped (status=%d: %@)\n",
+         st, krw_last_error()];
+    }
+    return NO;
+}
+
+static inline void KPS3EndBulkSession(BOOL active, NSMutableString * _Nullable log) {
+    if (!active) return;
+    int st = krw_kread_bulk_session_end();
+    if (st != KRWStatusOK && log) {
+        [log appendFormat:@"  WARN: bulk_session_end failed (status=%d: %@)\n",
+         st, krw_last_error()];
+    }
+}
+
+static inline uint64_t KPS3FindProcByPid24A446(uint32_t pid, uint64_t slide, NSMutableString *log) {
     uint64_t desc = 0;
     if (!KPRead64(KP24A446PidHashDescUnslid + slide, &desc)) {
         [log appendString:@"  pid_hash_descriptor read failed\n"];
@@ -92,7 +134,6 @@ static inline uint64_t KPFindSelfProc24A446(uint64_t slide, NSMutableString *log
          (unsigned long long)hashTable, (unsigned long long)mask];
         return 0;
     }
-    uint32_t pid = (uint32_t)getpid();
     // XNU pid_hash mix (aligned with Terminus SocketPIDHash)
     uint32_t h = pid;
     h ^= h >> 16;
@@ -129,6 +170,10 @@ static inline uint64_t KPFindSelfProc24A446(uint64_t slide, NSMutableString *log
     [log appendFormat:@"  pid=%u not found in bucket=%llu\n",
      pid, (unsigned long long)bucket];
     return 0;
+}
+
+static inline uint64_t KPFindSelfProc24A446(uint64_t slide, NSMutableString *log) {
+    return KPS3FindProcByPid24A446((uint32_t)getpid(), slide, log);
 }
 
 NS_ASSUME_NONNULL_END

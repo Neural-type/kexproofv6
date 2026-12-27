@@ -396,7 +396,9 @@ int krw_kread_bulk_session_end(void) {
                 @"bulk cleanup requested without a context");
         }
         NSError *error = nil;
-        if (![gContext endBulkReadSessionWithError:&error]) {
+        BOOL ended = [gContext endBulkReadSessionWithError:&error];
+        [gContext setSuppressLogging:NO];
+        if (!ended) {
             return SetError(KRWStatusPrimitiveFailed,
                 error.localizedDescription ?: @"bulk session cleanup failed");
         }

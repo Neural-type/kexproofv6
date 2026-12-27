@@ -100,9 +100,11 @@ static NSString *KPKRWSysctlString(const char *name) {
     KRWInfo sessionInfo = krw_info();
     BOOL stableSocket = (sessionInfo.primitiveReadSize == sizeof(uint64_t) &&
                          sessionInfo.sourceGuardSize == 0);
+    BOOL useBulkProbe = (!stableSocket && sessionInfo.bulkReadWindowSize > 0);
     [KPLog.shared appendFormat:@"[krw] 2/2 Running %@ probe...",
-     stableSocket ? @"stable socket regression" : @"kernel I/O conformance"];
-    status = krw_run_probe();
+     stableSocket ? @"stable socket regression" :
+         (useBulkProbe ? @"bulk cache I/O" : @"kernel I/O conformance")];
+    status = useBulkProbe ? krw_run_bulk_probe() : krw_run_probe();
     if (status != KRWStatusOK) {
         NSString *probeErr = [krw_last_error() copy];
         if (stableSocket) {
@@ -134,6 +136,8 @@ static NSString *KPKRWSysctlString(const char *name) {
 
     self.lastRunPassed = YES;
     [report appendFormat:@"Mode: %@\n", alreadyReady ? @"reverified" : @"fresh_init"];
+    [report appendFormat:@"Probe: %@\n",
+     stableSocket ? @"socket_regression" : (useBulkProbe ? @"bulk_ack_cache" : @"sealed_conformance")];
     [report appendFormat:@"Kernel base:  0x%016llx\n", (unsigned long long)info.kernelBase];
     [report appendFormat:@"Kernel slide: 0x%016llx\n", (unsigned long long)info.kernelSlide];
     [report appendFormat:@"Capabilities: 0x%016llx\n", (unsigned long long)info.capabilities];
