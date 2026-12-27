@@ -52,6 +52,7 @@
 		B10000000000000000000045 /* zero_h12_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000075 /* zero_h12_template.hwx */; };
 		B10000000000000000000046 /* zero_h18_template.hwx in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000076 /* zero_h18_template.hwx */; };
 		B10000000000000000000047 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000077 /* assets.xcassets */; };
+		B10000000000000000000100 /* KPRootRemoteCallModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000100 /* KPRootRemoteCallModule.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -139,6 +140,8 @@
 		B20000000000000000000076 /* zero_h18_template.hwx */ = {isa = PBXFileReference; lastKnownFileType = file; path = zero_h18_template.hwx; sourceTree = "<group>"; };
 		B20000000000000000000077 /* assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = assets.xcassets; sourceTree = "<group>"; };
 		B20000000000000000000080 /* KexProofV6.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KexProofV6.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000000000000000000101 /* KPRootRemoteCallModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPRootRemoteCallModule.h; sourceTree = "<group>"; };
+		B20000000000000000000100 /* KPRootRemoteCallModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPRootRemoteCallModule.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -216,6 +219,8 @@
 				B2000000000000000000001A /* KPStage3KernelHelpers.h */,
 				B2000000000000000000001B /* KPStage3BoundaryProbeModule.h */,
 				B2000000000000000000001C /* KPStage3BoundaryProbeModule.m */,
+				B20000000000000000000101 /* KPRootRemoteCallModule.h */,
+				B20000000000000000000100 /* KPRootRemoteCallModule.m */,
 				B2000000000000000000001D /* KPStage3PAPTCarrierModule.h */,
 				B2000000000000000000001E /* KPStage3PAPTCarrierModule.m */,
 				B2000000000000000000001F /* KPStage3RemoteCallProbeModule.h */,
@@ -406,6 +411,7 @@
 				B1000000000000000000000B /* KPGoalPipelineView.m in Sources */,
 				B1000000000000000000000C /* KPTerminusKRWModule.m in Sources */,
 				B1000000000000000000000D /* KPStage3BoundaryProbeModule.m in Sources */,
+				B10000000000000000000100 /* KPRootRemoteCallModule.m in Sources */,
 				B1000000000000000000000E /* KPStage3PAPTCarrierModule.m in Sources */,
 				B1000000000000000000000F /* KPStage3RemoteCallProbeModule.m in Sources */,
 				B10000000000000000000010 /* KPStage3IOSurfaceRaceModule.m in Sources */,
@@ -470,7 +476,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = appicon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/Sources/App",
@@ -482,7 +488,7 @@
 					"$(SRCROOT)/ThirdParty/partial/include",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
-				MARKETING_VERSION = 6.0.0;
+				MARKETING_VERSION = 6.1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lcompression",
@@ -503,7 +509,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = appicon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/Sources/App",
@@ -515,7 +521,7 @@
 					"$(SRCROOT)/ThirdParty/partial/include",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
-				MARKETING_VERSION = 6.0.0;
+				MARKETING_VERSION = 6.1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lcompression",

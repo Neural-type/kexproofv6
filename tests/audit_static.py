@@ -45,6 +45,7 @@ def main() -> None:
         MODULES / "KPStage3BoundaryProbeModule.m",
         MODULES / "KPStage3PAPTCarrierModule.m",
         MODULES / "KPStage3RemoteCallProbeModule.m",
+        MODULES / "KPRootRemoteCallModule.m",
         MODULES / "KPStage3IOSurfaceRaceModule.m",
         MODULES / "KPStage3IOMFBDisplayModule.m",
         MODULES / "KPStage3IOKitSweepModule.m",
@@ -58,6 +59,8 @@ def main() -> None:
 
     vc = (APP / "KPViewController.m").read_text(encoding="utf-8")
     assert "krwButtonTapped" in vc
+    assert "rootButtonTapped" in vc
+    assert "KPRootRemoteCallModule" in vc
     assert "KPTerminusKRWModule" in vc
     assert "KPGoalPipelineView" in vc
     print("PASS")

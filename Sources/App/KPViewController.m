@@ -2,6 +2,7 @@
 #import "KPViewController.h"
 #import "KPDeviceInfoModule.h"
 #import "KPGoalPipelineView.h"
+#import "KPRootRemoteCallModule.h"
 #import "KPLog.h"
 #import "KPLogTerminalView.h"
 #import "KPLogViewController.h"
@@ -32,7 +33,9 @@
 @property (nonatomic, strong) KPStatusView *statusView;
 @property (nonatomic, strong) KPLogTerminalView *terminal;
 @property (nonatomic, strong) UIButton *krwButton;
+@property (nonatomic, strong) UIButton *rootButton;
 @property (nonatomic, strong) KPTerminusKRWModule *krwModule;
+@property (nonatomic, strong) KPRootRemoteCallModule *rootModule;
 @property (nonatomic, copy) NSArray<id<KPTestModule>> *modules;
 @property (nonatomic, copy) NSArray<NSArray<id<KPTestModule>> *> *groupedModules;
 @property (nonatomic, copy) NSArray<NSNumber *> *activeSections;
@@ -103,7 +106,9 @@ static NSString *KPVCSysctlString(const char *name) {
 
 - (void)configureModules {
     self.krwModule = [[KPTerminusKRWModule alloc] init];
+    self.rootModule = [[KPRootRemoteCallModule alloc] init];
     NSArray<id<KPTestModule>> *tableModules = @[
+        self.rootModule,
         [[KPStage3BoundaryProbeModule alloc] init],
         [[KPStage3PAPTCarrierModule alloc] init],
         [[KPStage3RemoteCallProbeModule alloc] init],
@@ -117,6 +122,7 @@ static NSString *KPVCSysctlString(const char *name) {
     self.modules = [@[self.krwModule] arrayByAddingObjectsFromArray:tableModules];
 
     self.activeSections = @[
+        @(KPTestSectionRoot),
         @(KPTestSectionStage3BranchB),
         @(KPTestSectionStage3BranchA),
         @(KPTestSectionDevice),
@@ -135,7 +141,7 @@ static NSString *KPVCSysctlString(const char *name) {
 }
 
 - (void)configureHeader {
-    self.headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 390, 580)];
+    self.headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 390, 660)];
 
     NSString *version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"6.0.0";
     NSString *machine = KPVCSysctlString("hw.machine");
@@ -148,7 +154,7 @@ static NSString *KPVCSysctlString(const char *name) {
     versionLabel.textColor = UIColor.labelColor;
 
     UILabel *targetLabel = [[UILabel alloc] init];
-    targetLabel.text = @"Stage 1 Terminus KRW + Stage 3 Roadmap Probes (24A446)";
+    targetLabel.text = @"Stage 1 KRW → Stage 2 Root (launchd RemoteCall) · 24A446";
     targetLabel.numberOfLines = 0;
     targetLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
     targetLabel.textColor = UIColor.secondaryLabelColor;
@@ -158,7 +164,7 @@ static NSString *KPVCSysctlString(const char *name) {
     self.statusView = [[KPStatusView alloc] init];
     [self.statusView updateWithState:KPStatusStateIdle
                                title:@"Ready"
-                              detail:@"Tap 'KRW (Terminus)' to initialize kernel read/write, then run Stage 3 probes."];
+                              detail:@"Tap 'KRW (Terminus)' for kernel R/W, then 'Root (launchd RemoteCall)' for Root."];
 
     self.krwButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.krwButton.translatesAutoresizingMaskIntoConstraints = NO;
@@ -173,11 +179,24 @@ static NSString *KPVCSysctlString(const char *name) {
     self.krwButton.configuration = configuration;
     [self.krwButton addTarget:self action:@selector(krwButtonTapped) forControlEvents:UIControlEventTouchUpInside];
 
+    self.rootButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.rootButton.translatesAutoresizingMaskIntoConstraints = NO;
+    UIButtonConfiguration *rootConfiguration = [UIButtonConfiguration filledButtonConfiguration];
+    rootConfiguration.title = @"Root (launchd RemoteCall)";
+    rootConfiguration.image = [UIImage systemImageNamed:@"lock.open.fill"];
+    rootConfiguration.imagePadding = 8;
+    rootConfiguration.baseBackgroundColor = UIColor.systemOrangeColor;
+    rootConfiguration.baseForegroundColor = UIColor.whiteColor;
+    rootConfiguration.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+    rootConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(12, 20, 12, 20);
+    self.rootButton.configuration = rootConfiguration;
+    [self.rootButton addTarget:self action:@selector(rootButtonTapped) forControlEvents:UIControlEventTouchUpInside];
+
     self.terminal = [[KPLogTerminalView alloc] initWithFrame:CGRectZero];
     [self.terminal.heightAnchor constraintGreaterThanOrEqualToConstant:210].active = YES;
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
-        versionLabel, targetLabel, self.pipelineView, self.statusView, self.krwButton, self.terminal
+        versionLabel, targetLabel, self.pipelineView, self.statusView, self.krwButton, self.rootButton, self.terminal
     ]];
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     stack.axis = UILayoutConstraintAxisVertical;
@@ -186,6 +205,7 @@ static NSString *KPVCSysctlString(const char *name) {
     [stack setCustomSpacing:12 afterView:self.pipelineView];
     [stack setCustomSpacing:12 afterView:self.statusView];
     [stack setCustomSpacing:14 afterView:self.krwButton];
+    [stack setCustomSpacing:14 afterView:self.rootButton];
     [self.headerView addSubview:stack];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -193,7 +213,8 @@ static NSString *KPVCSysctlString(const char *name) {
         [stack.leadingAnchor constraintEqualToAnchor:self.headerView.leadingAnchor constant:20],
         [stack.trailingAnchor constraintEqualToAnchor:self.headerView.trailingAnchor constant:-20],
         [stack.bottomAnchor constraintEqualToAnchor:self.headerView.bottomAnchor constant:-18],
-        [self.krwButton.heightAnchor constraintEqualToConstant:50]
+        [self.krwButton.heightAnchor constraintEqualToConstant:50],
+        [self.rootButton.heightAnchor constraintEqualToConstant:50]
     ]];
 }
 
@@ -240,7 +261,7 @@ static NSString *KPVCSysctlString(const char *name) {
 
     uid_t uid = getuid();
     uid_t euid = geteuid();
-    BOOL rootDone = (uid == 0 && euid == 0);
+    BOOL rootDone = (uid == 0 && euid == 0) || self.rootModule.lastRunPassed;
     BOOL hasPlatform = (KPCopySelfEntitlementValue(@"platform-application") != nil);
     BOOL jbDone = rootDone && hasPlatform;
 
@@ -277,11 +298,41 @@ static NSString *KPVCSysctlString(const char *name) {
     }
     self.krwButton.configuration = cfg;
     self.krwButton.enabled = !self.jobRunning;
+
+    UIButtonConfiguration *rcfg = self.rootButton.configuration ?: [UIButtonConfiguration filledButtonConfiguration];
+    if (self.jobRunning) {
+        BOOL runningRoot = [self.runningModuleID isEqualToString:self.rootModule.identifier];
+        rcfg.title = runningRoot ? @"Running Root RemoteCall…" : @"Root Pipeline Running…";
+        rcfg.image = nil;
+        rcfg.showsActivityIndicator = YES;
+        rcfg.baseBackgroundColor = UIColor.systemOrangeColor;
+    } else if (self.rootModule.lastRunPassed) {
+        rcfg.title = @"Root Proven · Run Again";
+        rcfg.image = [UIImage systemImageNamed:@"checkmark.shield.fill"];
+        rcfg.showsActivityIndicator = NO;
+        rcfg.baseBackgroundColor = UIColor.systemGreenColor;
+    } else {
+        rcfg.title = @"Root (launchd RemoteCall)";
+        rcfg.image = [UIImage systemImageNamed:@"lock.open.fill"];
+        rcfg.showsActivityIndicator = NO;
+        rcfg.baseBackgroundColor = UIColor.systemOrangeColor;
+    }
+    self.rootButton.configuration = rcfg;
+    self.rootButton.enabled = !self.jobRunning;
 }
 
 - (void)krwButtonTapped {
     if (self.jobRunning) return;
     [self startModules:@[self.krwModule]];
+}
+
+- (void)rootButtonTapped {
+    if (self.jobRunning) return;
+    if (krw_is_ready()) {
+        [self startModules:@[self.rootModule]];
+    } else {
+        [self startModules:@[self.krwModule, self.rootModule]];
+    }
 }
 
 - (void)scheduleAutoRunFromArguments {
@@ -378,10 +429,19 @@ static NSString *KPVCSysctlString(const char *name) {
             }
         }
         [KPLog.shared clearBreadcrumb];
+        BOOL ranRoot = [queue containsObject:self.rootModule];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.jobRunning = NO;
             self.runningModuleID = nil;
-            if (failures.count) {
+            if (ranRoot && !self.rootModule.lastRunPassed) {
+                [self.statusView updateWithState:KPStatusStateError
+                                           title:@"Root Not Proven"
+                                          detail:self.rootModule.statusSummary];
+            } else if (ranRoot && !failures.count) {
+                [self.statusView updateWithState:KPStatusStateSuccess
+                                           title:@"Root Ready (launchd)"
+                                          detail:self.rootModule.statusSummary];
+            } else if (failures.count) {
                 [self.statusView updateWithState:KPStatusStateError
                                            title:@"Completed with errors"
                                           detail:failures.firstObject];
@@ -416,25 +476,34 @@ static NSString *KPVCSysctlString(const char *name) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     (void)tableView;
-    if (section >= (NSInteger)self.activeSections.count) return @"Logs";
+    if (section >= (NSInteger)self.groupedModules.count || section >= (NSInteger)self.activeSections.count) return @"Logs";
     switch ((KPTestSection)self.activeSections[(NSUInteger)section].integerValue) {
         case KPTestSectionKRW:
             return @"Stage 1 · Kernel R/W (Terminus)";
+        case KPTestSectionRoot:
+            return @"Stage 2 · Root RemoteCall (24A446)";
         case KPTestSectionStage3BranchB:
             return @"Stage 3 · Branch B (KRW Read Diagnostics)";
         case KPTestSectionStage3BranchA:
             return @"Stage 3 · Branch A (Surface Probes)";
         case KPTestSectionDevice:
             return @"Device & Profile";
+        default:
+            return @"Diagnostics";
     }
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     (void)tableView;
-    if (section == 0) {
+    if (section < 0 || section >= (NSInteger)self.groupedModules.count || section >= (NSInteger)self.activeSections.count) return nil;
+    KPTestSection sec = (KPTestSection)self.activeSections[(NSUInteger)section].integerValue;
+    if (sec == KPTestSectionRoot) {
+        return @"Self-test gated RemoteCall into launchd (pid 1, uid 0). Restores thread state and task_exc_guard; retains exception port with a failure-chain server.";
+    }
+    if (sec == KPTestSectionStage3BranchB) {
         return @"Read-only kernel inspections via active Terminus KRW (24A446).";
     }
-    if (section == 1) {
+    if (sec == KPTestSectionStage3BranchA) {
         return @"Stage 3 Branch A candidate probes from stage3_24a446_roadmap.md.";
     }
     return nil;

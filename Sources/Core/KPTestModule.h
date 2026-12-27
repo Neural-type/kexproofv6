@@ -7,7 +7,8 @@ typedef NS_ENUM(NSInteger, KPTestSection) {
     KPTestSectionKRW = 0,
     KPTestSectionStage3BranchB,
     KPTestSectionStage3BranchA,
-    KPTestSectionDevice
+    KPTestSectionDevice,
+    KPTestSectionRoot
 };
 
 @protocol KPTestModule <NSObject>
