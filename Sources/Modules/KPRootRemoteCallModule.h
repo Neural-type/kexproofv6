@@ -72,3 +72,31 @@ BOOL KPRSessionCall(KPRSession *s, uint64_t fn, const uint64_t * _Nullable args,
                     int timeoutMs, uint64_t * _Nullable retOut,
                     NSMutableString *report, const char *label);
 BOOL KPRSessionStop(KPRSession *s, NSMutableString *report, const char *tag);
+BOOL KPRPlantBytes(KPRSession *s, uint64_t setjmpFn, uint64_t dstAddr,
+                   const void *bytes, size_t len,
+                   NSMutableString *report, const char *label);
+BOOL KPRPlantString(KPRSession *s, uint64_t setjmpFn, uint64_t dstAddr,
+                    const char *str, NSMutableString *report,
+                    const char *label);
+typedef struct {
+    BOOL called;
+    int32_t spawnRet;
+    pid_t childPid;
+    BOOL haveWait;
+    BOOL stillRunning;
+    int32_t waitStatus;
+    NSString * _Nullable childOutput;
+} KPRSpawnResult;
+
+BOOL KPRReadRemoteU32ViaFile(KPRSession *s, uint64_t openFn, uint64_t writeFn,
+                             uint64_t closeFn, uint64_t remoteValAddr,
+                             uint64_t remotePathAddr, NSString *localPath,
+                             uint32_t *outVal, NSMutableString *report,
+                             const char *label);
+BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
+                               uint64_t workBase, uint64_t pathAddr,
+                               const uint64_t * _Nullable extraArgs, int nExtraArgs,
+                               NSString *scratchDir, NSString *tag,
+                               int maxWaitMs, BOOL killIfStillRunning,
+                               KPRSpawnResult *outResult,
+                               NSMutableString *report);

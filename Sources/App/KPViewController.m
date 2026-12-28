@@ -4,6 +4,7 @@
 #import "KPGoalPipelineView.h"
 #import "KPRootRemoteCallModule.h"
 #import "KPJailbreakSpawnModule.h"
+#import "KPSileoLaunchModule.h"
 #import "KPLog.h"
 #import "KPLogTerminalView.h"
 #import "KPLogViewController.h"
@@ -36,9 +37,11 @@
 @property (nonatomic, strong) UIButton *krwButton;
 @property (nonatomic, strong) UIButton *rootButton;
 @property (nonatomic, strong) UIButton *spawnButton;
+@property (nonatomic, strong) UIButton *sileoButton;
 @property (nonatomic, strong) KPTerminusKRWModule *krwModule;
 @property (nonatomic, strong) KPRootRemoteCallModule *rootModule;
 @property (nonatomic, strong) KPJailbreakSpawnModule *spawnModule;
+@property (nonatomic, strong) KPSileoLaunchModule *sileoModule;
 @property (nonatomic, copy) NSArray<id<KPTestModule>> *modules;
 @property (nonatomic, copy) NSArray<NSArray<id<KPTestModule>> *> *groupedModules;
 @property (nonatomic, copy) NSArray<NSNumber *> *activeSections;
@@ -111,9 +114,11 @@ static NSString *KPVCSysctlString(const char *name) {
     self.krwModule = [[KPTerminusKRWModule alloc] init];
     self.rootModule = [[KPRootRemoteCallModule alloc] init];
     self.spawnModule = [[KPJailbreakSpawnModule alloc] init];
+    self.sileoModule = [[KPSileoLaunchModule alloc] init];
     NSArray<id<KPTestModule>> *tableModules = @[
         self.rootModule,
         self.spawnModule,
+        self.sileoModule,
         [[KPStage3BoundaryProbeModule alloc] init],
         [[KPStage3PAPTCarrierModule alloc] init],
         [[KPStage3RemoteCallProbeModule alloc] init],
@@ -146,7 +151,7 @@ static NSString *KPVCSysctlString(const char *name) {
 }
 
 - (void)configureHeader {
-    self.headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 390, 740)];
+    self.headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 390, 810)];
 
     NSString *version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"6.0.0";
     NSString *machine = KPVCSysctlString("hw.machine");
@@ -210,11 +215,24 @@ static NSString *KPVCSysctlString(const char *name) {
     self.spawnButton.configuration = spawnConfiguration;
     [self.spawnButton addTarget:self action:@selector(spawnButtonTapped) forControlEvents:UIControlEventTouchUpInside];
 
+    self.sileoButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.sileoButton.translatesAutoresizingMaskIntoConstraints = NO;
+    UIButtonConfiguration *sileoConfiguration = [UIButtonConfiguration filledButtonConfiguration];
+    sileoConfiguration.title = @"Stage & Launch Sileo";
+    sileoConfiguration.image = [UIImage systemImageNamed:@"shippingbox.fill"];
+    sileoConfiguration.imagePadding = 8;
+    sileoConfiguration.baseBackgroundColor = UIColor.systemTealColor;
+    sileoConfiguration.baseForegroundColor = UIColor.whiteColor;
+    sileoConfiguration.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+    sileoConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(12, 20, 12, 20);
+    self.sileoButton.configuration = sileoConfiguration;
+    [self.sileoButton addTarget:self action:@selector(sileoButtonTapped) forControlEvents:UIControlEventTouchUpInside];
+
     self.terminal = [[KPLogTerminalView alloc] initWithFrame:CGRectZero];
     [self.terminal.heightAnchor constraintGreaterThanOrEqualToConstant:210].active = YES;
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
-        versionLabel, targetLabel, self.pipelineView, self.statusView, self.krwButton, self.rootButton, self.spawnButton, self.terminal
+        versionLabel, targetLabel, self.pipelineView, self.statusView, self.krwButton, self.rootButton, self.spawnButton, self.sileoButton, self.terminal
     ]];
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     stack.axis = UILayoutConstraintAxisVertical;
@@ -225,6 +243,7 @@ static NSString *KPVCSysctlString(const char *name) {
     [stack setCustomSpacing:14 afterView:self.krwButton];
     [stack setCustomSpacing:14 afterView:self.rootButton];
     [stack setCustomSpacing:14 afterView:self.spawnButton];
+    [stack setCustomSpacing:14 afterView:self.sileoButton];
     [self.headerView addSubview:stack];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -234,7 +253,8 @@ static NSString *KPVCSysctlString(const char *name) {
         [stack.bottomAnchor constraintEqualToAnchor:self.headerView.bottomAnchor constant:-18],
         [self.krwButton.heightAnchor constraintEqualToConstant:50],
         [self.rootButton.heightAnchor constraintEqualToConstant:50],
-        [self.spawnButton.heightAnchor constraintEqualToConstant:50]
+        [self.spawnButton.heightAnchor constraintEqualToConstant:50],
+        [self.sileoButton.heightAnchor constraintEqualToConstant:50]
     ]];
 }
 
@@ -360,6 +380,27 @@ static NSString *KPVCSysctlString(const char *name) {
     }
     self.spawnButton.configuration = scfg;
     self.spawnButton.enabled = !self.jobRunning;
+
+    UIButtonConfiguration *slcfg = self.sileoButton.configuration ?: [UIButtonConfiguration filledButtonConfiguration];
+    if (self.jobRunning) {
+        BOOL runningSileo = [self.runningModuleID isEqualToString:self.sileoModule.identifier];
+        slcfg.title = runningSileo ? @"Staging & Launching Sileo…" : @"Pipeline Running…";
+        slcfg.image = nil;
+        slcfg.showsActivityIndicator = YES;
+        slcfg.baseBackgroundColor = UIColor.systemTealColor;
+    } else if (self.sileoModule.lastRunPassed) {
+        slcfg.title = @"Sileo Launched · Run Again";
+        slcfg.image = [UIImage systemImageNamed:@"checkmark.shield.fill"];
+        slcfg.showsActivityIndicator = NO;
+        slcfg.baseBackgroundColor = UIColor.systemGreenColor;
+    } else {
+        slcfg.title = @"Stage & Launch Sileo";
+        slcfg.image = [UIImage systemImageNamed:@"shippingbox.fill"];
+        slcfg.showsActivityIndicator = NO;
+        slcfg.baseBackgroundColor = UIColor.systemTealColor;
+    }
+    self.sileoButton.configuration = slcfg;
+    self.sileoButton.enabled = !self.jobRunning;
 }
 
 - (void)krwButtonTapped {
@@ -382,6 +423,15 @@ static NSString *KPVCSysctlString(const char *name) {
         [self startModules:@[self.spawnModule]];
     } else {
         [self startModules:@[self.krwModule, self.spawnModule]];
+    }
+}
+
+- (void)sileoButtonTapped {
+    if (self.jobRunning) return;
+    if (krw_is_ready()) {
+        [self startModules:@[self.sileoModule]];
+    } else {
+        [self startModules:@[self.krwModule, self.sileoModule]];
     }
 }
 
@@ -481,10 +531,19 @@ static NSString *KPVCSysctlString(const char *name) {
         [KPLog.shared clearBreadcrumb];
         BOOL ranRoot = [queue containsObject:self.rootModule];
         BOOL ranSpawn = [queue containsObject:self.spawnModule];
+        BOOL ranSileo = [queue containsObject:self.sileoModule];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.jobRunning = NO;
             self.runningModuleID = nil;
-            if (ranSpawn && self.spawnModule.lastRunPassed) {
+            if (ranSileo && self.sileoModule.lastRunPassed) {
+                [self.statusView updateWithState:KPStatusStateSuccess
+                                           title:@"Sileo Launched"
+                                          detail:self.sileoModule.statusSummary];
+            } else if (ranSileo) {
+                [self.statusView updateWithState:KPStatusStateIdle
+                                           title:@"Sileo Stage Result"
+                                          detail:self.sileoModule.statusSummary];
+            } else if (ranSpawn && self.spawnModule.lastRunPassed) {
                 [self.statusView updateWithState:KPStatusStateSuccess
                                            title:@"Root Spawn Proven (uid=0)"
                                           detail:self.spawnModule.statusSummary];

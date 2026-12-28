@@ -19,6 +19,7 @@ TEMPLATES = {
     "zero_template.hwx": "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
     "zero_h12_template.hwx": "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
     "zero_h18_template.hwx": "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d",
+    "sileo_stage.tar.gz": "5b0fb14b5c46746f5aab33d61b1800c296423dd5a47c74857cf97a65b575e368",
 }
 
 
@@ -48,6 +49,7 @@ def main() -> None:
         MODULES / "KPStage3RemoteCallProbeModule.m",
         MODULES / "KPRootRemoteCallModule.m",
         MODULES / "KPJailbreakSpawnModule.m",
+        MODULES / "KPSileoLaunchModule.m",
         MODULES / "KPStage3IOSurfaceRaceModule.m",
         MODULES / "KPStage3IOMFBDisplayModule.m",
         MODULES / "KPStage3IOKitSweepModule.m",
@@ -63,7 +65,10 @@ def main() -> None:
     assert "krwButtonTapped" in vc
     assert "rootButtonTapped" in vc
     assert "spawnButtonTapped" in vc
+    assert "sileoButtonTapped" in vc
     assert "KPJailbreakSpawnModule" in vc
+    assert "KPSileoLaunchModule" in vc
+    assert "sileo_stage.tar.gz in Resources" in pbx
     assert "KPRootRemoteCallModule" in vc
     assert "KPTerminusKRWModule" in vc
     assert "KPGoalPipelineView" in vc

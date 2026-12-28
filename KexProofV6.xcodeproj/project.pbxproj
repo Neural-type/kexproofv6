@@ -54,6 +54,8 @@
 		B10000000000000000000047 /* assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000077 /* assets.xcassets */; };
 		B10000000000000000000100 /* KPRootRemoteCallModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000100 /* KPRootRemoteCallModule.m */; };
 		B10000000000000000000200 /* KPJailbreakSpawnModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000200 /* KPJailbreakSpawnModule.m */; };
+		B10000000000000000000201 /* KPSileoLaunchModule.m in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000203 /* KPSileoLaunchModule.m */; };
+		B10000000000000000000202 /* sileo_stage.tar.gz in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000204 /* sileo_stage.tar.gz */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -145,6 +147,9 @@
 		B20000000000000000000100 /* KPRootRemoteCallModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPRootRemoteCallModule.m; sourceTree = "<group>"; };
 		B20000000000000000000201 /* KPJailbreakSpawnModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPJailbreakSpawnModule.h; sourceTree = "<group>"; };
 		B20000000000000000000200 /* KPJailbreakSpawnModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPJailbreakSpawnModule.m; sourceTree = "<group>"; };
+		B20000000000000000000202 /* KPSileoLaunchModule.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KPSileoLaunchModule.h; sourceTree = "<group>"; };
+		B20000000000000000000203 /* KPSileoLaunchModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KPSileoLaunchModule.m; sourceTree = "<group>"; };
+		B20000000000000000000204 /* sileo_stage.tar.gz */ = {isa = PBXFileReference; lastKnownFileType = archive.gzip; path = sileo_stage.tar.gz; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -226,6 +231,8 @@
 				B20000000000000000000100 /* KPRootRemoteCallModule.m */,
 				B20000000000000000000201 /* KPJailbreakSpawnModule.h */,
 				B20000000000000000000200 /* KPJailbreakSpawnModule.m */,
+				B20000000000000000000202 /* KPSileoLaunchModule.h */,
+				B20000000000000000000203 /* KPSileoLaunchModule.m */,
 				B2000000000000000000001D /* KPStage3PAPTCarrierModule.h */,
 				B2000000000000000000001E /* KPStage3PAPTCarrierModule.m */,
 				B2000000000000000000001F /* KPStage3RemoteCallProbeModule.h */,
@@ -305,6 +312,7 @@
 				B20000000000000000000075 /* zero_h12_template.hwx */,
 				B20000000000000000000076 /* zero_h18_template.hwx */,
 				B20000000000000000000077 /* assets.xcassets */,
+				B20000000000000000000204 /* sileo_stage.tar.gz */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -393,6 +401,7 @@
 				B10000000000000000000045 /* zero_h12_template.hwx in Resources */,
 				B10000000000000000000046 /* zero_h18_template.hwx in Resources */,
 				B10000000000000000000047 /* assets.xcassets in Resources */,
+				B10000000000000000000202 /* sileo_stage.tar.gz in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -418,6 +427,7 @@
 				B1000000000000000000000D /* KPStage3BoundaryProbeModule.m in Sources */,
 				B10000000000000000000100 /* KPRootRemoteCallModule.m in Sources */,
 				B10000000000000000000200 /* KPJailbreakSpawnModule.m in Sources */,
+				B10000000000000000000201 /* KPSileoLaunchModule.m in Sources */,
 				B1000000000000000000000E /* KPStage3PAPTCarrierModule.m in Sources */,
 				B1000000000000000000000F /* KPStage3RemoteCallProbeModule.m in Sources */,
 				B10000000000000000000010 /* KPStage3IOSurfaceRaceModule.m in Sources */,
@@ -482,7 +492,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = appicon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/Sources/App",
@@ -494,7 +504,7 @@
 					"$(SRCROOT)/ThirdParty/partial/include",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
-				MARKETING_VERSION = 6.3.0;
+				MARKETING_VERSION = 6.4.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lcompression",
@@ -515,7 +525,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = appicon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/Sources/App",
@@ -527,7 +537,7 @@
 					"$(SRCROOT)/ThirdParty/partial/include",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
-				MARKETING_VERSION = 6.3.0;
+				MARKETING_VERSION = 6.4.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lcompression",

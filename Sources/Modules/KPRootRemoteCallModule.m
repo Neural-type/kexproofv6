@@ -15,6 +15,7 @@
 #import <mach-o/dyld.h>
 #import <mach-o/loader.h>
 #import <pthread.h>
+#import <signal.h>
 #import <stddef.h>
 #import <stdint.h>
 #import <stdio.h>
@@ -23,6 +24,7 @@
 #import <sys/stat.h>
 #import <sys/sysctl.h>
 #import <sys/types.h>
+#import <sys/wait.h>
 #import <time.h>
 #import <unistd.h>
 
@@ -1403,6 +1405,286 @@ uint64_t KPRTargetFn(uint64_t localFn, int64_t adjust) {
     if (!localFn) return 0;
     uint64_t v = (uint64_t)((int64_t)localFn + adjust) & 0x7fffffffffULL;
     return v;
+}
+
+BOOL KPRPlantBytes(KPRSession *s, uint64_t setjmpFn, uint64_t dstAddr,
+                   const void *bytes, size_t len,
+                   NSMutableString *report, const char *label) {
+    if (!s || !setjmpFn || !dstAddr || (!bytes && len > 0)) return NO;
+    const uint8_t *src = (const uint8_t *)bytes;
+    size_t offset = 0;
+    while (offset < len) {
+        uint64_t chunk[10];
+        memset(chunk, 0, sizeof(chunk));
+        size_t take = len - offset;
+        if (take > kKPRSpillStride) take = kKPRSpillStride;
+        memcpy(chunk, src + offset, take);
+        uint64_t a1[1] = { dstAddr + offset };
+        uint64_t sret = 0;
+        if (!KPRSessionCall(s, setjmpFn, a1, 1, chunk, 10, 6000, &sret, report, label)) {
+            return NO;
+        }
+        offset += kKPRSpillStride;
+    }
+    return YES;
+}
+
+BOOL KPRPlantString(KPRSession *s, uint64_t setjmpFn, uint64_t dstAddr,
+                    const char *str, NSMutableString *report,
+                    const char *label) {
+    if (!str) return NO;
+    return KPRPlantBytes(s, setjmpFn, dstAddr, str, strlen(str) + 1, report, label);
+}
+
+BOOL KPRReadRemoteU32ViaFile(KPRSession *s, uint64_t openFn, uint64_t writeFn,
+                             uint64_t closeFn, uint64_t remoteValAddr,
+                             uint64_t remotePathAddr, NSString *localPath,
+                             uint32_t *outVal, NSMutableString *report,
+                             const char *label) {
+    if (!s || !openFn || !writeFn || !closeFn || !remoteValAddr || !remotePathAddr ||
+        !localPath.length || !outVal) {
+        return NO;
+    }
+    NSData *empty = [NSData data];
+    [empty writeToFile:localPath atomically:NO];
+    chmod(localPath.fileSystemRepresentation, 0644);
+
+    uint64_t oa[3] = { remotePathAddr, (uint64_t)(O_WRONLY | O_CREAT | O_TRUNC), 0644 };
+    uint64_t fdRaw = 0;
+    if (!KPRSessionCall(s, openFn, oa, 3, NULL, 0, 6000, &fdRaw, report, label)) {
+        return NO;
+    }
+    int32_t fd = KPRRetInt32(fdRaw);
+    if (fd < 0) return NO;
+
+    uint64_t wa[3] = { (uint64_t)fd, remoteValAddr, sizeof(uint32_t) };
+    uint64_t wret = 0;
+    BOOL wOK = KPRSessionCall(s, writeFn, wa, 3, NULL, 0, 6000, &wret, report, label);
+
+    uint64_t ca[1] = { (uint64_t)fd };
+    uint64_t cret = 0;
+    KPRSessionCall(s, closeFn, ca, 1, NULL, 0, 6000, &cret, report, label);
+
+    if (!wOK || (int64_t)wret != (int64_t)sizeof(uint32_t)) return NO;
+    NSData *readBack = [NSData dataWithContentsOfFile:localPath];
+    if (readBack.length < sizeof(uint32_t)) return NO;
+    uint32_t val = 0;
+    memcpy(&val, readBack.bytes, sizeof(uint32_t));
+    *outVal = val;
+    return YES;
+}
+
+BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
+                               uint64_t workBase, uint64_t pathAddr,
+                               const uint64_t *extraArgs, int nExtraArgs,
+                               NSString *scratchDir, NSString *tag,
+                               int maxWaitMs, BOOL killIfStillRunning,
+                               KPRSpawnResult *outResult,
+                               NSMutableString *report) {
+    if (!outResult) return NO;
+    *outResult = (KPRSpawnResult){0};
+    outResult->spawnRet = -999;
+
+    if (!s || !workBase || !pathAddr || !scratchDir.length || !tag.length) return NO;
+
+    uint64_t setjmpFn = KPRTargetFn(KPRFnAddr("setjmp"), fnAdjust);
+    if (!setjmpFn) setjmpFn = KPRTargetFn(KPRFnAddr("_setjmp"), fnAdjust);
+    uint64_t memsetFn = KPRTargetFn(KPRFnAddr("memset"), fnAdjust);
+    uint64_t openFn = KPRTargetFn(KPRFnAddr("open"), fnAdjust);
+    uint64_t writeFn = KPRTargetFn(KPRFnAddr("write"), fnAdjust);
+    uint64_t closeFn = KPRTargetFn(KPRFnAddr("close"), fnAdjust);
+    uint64_t spawnFn = KPRTargetFn(KPRFnAddr("posix_spawn"), fnAdjust);
+    uint64_t faInitFn = KPRTargetFn(KPRFnAddr("posix_spawn_file_actions_init"), fnAdjust);
+    uint64_t faDup2Fn = KPRTargetFn(KPRFnAddr("posix_spawn_file_actions_adddup2"), fnAdjust);
+    uint64_t faDestFn = KPRTargetFn(KPRFnAddr("posix_spawn_file_actions_destroy"), fnAdjust);
+    uint64_t waitpidFn = KPRTargetFn(KPRFnAddr("waitpid"), fnAdjust);
+    uint64_t usleepFn = KPRTargetFn(KPRFnAddr("usleep"), fnAdjust);
+    uint64_t killFn = KPRTargetFn(KPRFnAddr("kill"), fnAdjust);
+
+    if (!setjmpFn || !memsetFn || !openFn || !writeFn || !closeFn ||
+        !spawnFn || !faInitFn || !faDup2Fn || !faDestFn) {
+        return NO;
+    }
+
+    uint64_t msRet = 0;
+    uint64_t msArgs[3] = { workBase, 0, 0x800 };
+    if (!KPRSessionCall(s, memsetFn, msArgs, 3, NULL, 0, 6000, &msRet, report, "sp.zero_work")) {
+        return NO;
+    }
+
+    NSString *localOut = [scratchDir stringByAppendingPathComponent:
+                          [NSString stringWithFormat:@"kp6_%@_out.txt", tag]];
+    NSString *localPid = [scratchDir stringByAppendingPathComponent:
+                          [NSString stringWithFormat:@"kp6_%@_pid.bin", tag]];
+    NSString *localStat = [scratchDir stringByAppendingPathComponent:
+                           [NSString stringWithFormat:@"kp6_%@_stat.bin", tag]];
+
+    [[NSData data] writeToFile:localOut atomically:NO];
+    chmod(localOut.fileSystemRepresentation, 0644);
+
+    uint64_t pidOutAddr = workBase + 0x000;
+    uint64_t statusOutAddr = workBase + 0x010;
+    uint64_t faAddr = workBase + 0x020;
+    uint64_t argvAddr = workBase + 0x040;
+    uint64_t envpAddr = workBase + 0x100;
+    uint64_t outPathAddr = workBase + 0x200;
+    uint64_t pidPathAddr = workBase + 0x400;
+    uint64_t statPathAddr = workBase + 0x600;
+
+    const char *outC = localOut.fileSystemRepresentation;
+    const char *pidC = localPid.fileSystemRepresentation;
+    const char *statC = localStat.fileSystemRepresentation;
+    if (strlen(outC) >= 510 || strlen(pidC) >= 510 || strlen(statC) >= 510) {
+        unlink(localOut.fileSystemRepresentation);
+        return NO;
+    }
+
+    @try {
+        if (!KPRPlantString(s, setjmpFn, outPathAddr, outC, report, "sp.out_path") ||
+            !KPRPlantString(s, setjmpFn, pidPathAddr, pidC, report, "sp.pid_path") ||
+            !KPRPlantString(s, setjmpFn, statPathAddr, statC, report, "sp.stat_path")) {
+            return NO;
+        }
+
+        uint64_t argvData[10];
+        memset(argvData, 0, sizeof(argvData));
+        argvData[0] = pathAddr;
+        for (int i = 0; i < nExtraArgs && i < 8; i++) {
+            argvData[1 + i] = extraArgs[i];
+        }
+        if (!KPRPlantBytes(s, setjmpFn, argvAddr, argvData, sizeof(argvData), report, "sp.argv")) {
+            return NO;
+        }
+
+        uint64_t oa[3] = { outPathAddr, (uint64_t)(O_WRONLY | O_CREAT | O_TRUNC), 0644 };
+        uint64_t fdRaw = 0;
+        if (!KPRSessionCall(s, openFn, oa, 3, NULL, 0, 6000, &fdRaw, report, "sp.open_out")) {
+            return NO;
+        }
+        int32_t outFd = KPRRetInt32(fdRaw);
+        if (outFd < 0) {
+            return NO;
+        }
+
+        BOOL faInited = NO;
+        @try {
+            uint64_t ia[1] = { faAddr };
+            uint64_t ir = 0;
+            int32_t faInitRet = KPRSessionCall(s, faInitFn, ia, 1, NULL, 0, 6000, &ir, report, "sp.fa_init")
+                ? KPRRetInt32(ir) : -1;
+            if (faInitRet != 0) return NO;
+            faInited = YES;
+
+            uint64_t d1a[3] = { faAddr, (uint64_t)outFd, 1 };
+            uint64_t d1r = 0;
+            if (!KPRSessionCall(s, faDup2Fn, d1a, 3, NULL, 0, 6000, &d1r, report, "sp.fa_dup2_1") ||
+                KPRRetInt32(d1r) != 0) {
+                return NO;
+            }
+            uint64_t d2a[3] = { faAddr, (uint64_t)outFd, 2 };
+            uint64_t d2r = 0;
+            if (!KPRSessionCall(s, faDup2Fn, d2a, 3, NULL, 0, 6000, &d2r, report, "sp.fa_dup2_2") ||
+                KPRRetInt32(d2r) != 0) {
+                return NO;
+            }
+
+            uint64_t spArgs[6] = { pidOutAddr, pathAddr, faAddr, 0, argvAddr, envpAddr };
+            uint64_t spRaw = 0;
+            outResult->called = KPRSessionCall(s, spawnFn, spArgs, 6, NULL, 0, 8000, &spRaw, report, "sp.posix_spawn");
+            if (outResult->called) {
+                outResult->spawnRet = KPRRetInt32(spRaw);
+            }
+        } @finally {
+            if (faInited) {
+                uint64_t faDa[1] = { faAddr };
+                uint64_t faDr = 0;
+                KPRSessionCall(s, faDestFn, faDa, 1, NULL, 0, 6000, &faDr, report, "sp.fa_destroy");
+            }
+            uint64_t ca[1] = { (uint64_t)outFd };
+            uint64_t cr = 0;
+            KPRSessionCall(s, closeFn, ca, 1, NULL, 0, 6000, &cr, report, "sp.close_out");
+        }
+
+        if (outResult->called && outResult->spawnRet == 0) {
+            uint32_t rawPid = 0;
+            if (KPRReadRemoteU32ViaFile(s, openFn, writeFn, closeFn,
+                                        pidOutAddr, pidPathAddr, localPid,
+                                        &rawPid, report, "sp.read_pid")) {
+                outResult->childPid = (pid_t)(int32_t)rawPid;
+            }
+            if (outResult->childPid > 0 && waitpidFn) {
+                int elapsed = 0;
+                int stepUs = 100000;
+                int maxMs = maxWaitMs > 0 ? maxWaitMs : 2000;
+                while (elapsed <= maxMs) {
+                    uint64_t wpa[3] = { (uint64_t)(int64_t)outResult->childPid, statusOutAddr, (uint64_t)WNOHANG };
+                    uint64_t wpr = 0;
+                    if (!KPRSessionCall(s, waitpidFn, wpa, 3, NULL, 0, 6000, &wpr, report, "sp.waitpid_nb")) {
+                        break;
+                    }
+                    int32_t wpPid = KPRRetInt32(wpr);
+                    if (wpPid == outResult->childPid) {
+                        uint32_t rawSt = 0;
+                        if (KPRReadRemoteU32ViaFile(s, openFn, writeFn, closeFn,
+                                                    statusOutAddr, statPathAddr, localStat,
+                                                    &rawSt, report, "sp.read_status")) {
+                            outResult->haveWait = YES;
+                            outResult->waitStatus = (int32_t)rawSt;
+                        }
+                        break;
+                    }
+                    if (wpPid < 0) break;
+                    if (elapsed >= maxMs) {
+                        outResult->stillRunning = YES;
+                        break;
+                    }
+                    if (usleepFn) {
+                        uint64_t ua[1] = { (uint64_t)stepUs };
+                        uint64_t ur = 0;
+                        KPRSessionCall(s, usleepFn, ua, 1, NULL, 0, 6000, &ur, report, "sp.poll_sleep");
+                    }
+                    elapsed += stepUs / 1000;
+                }
+
+                if (outResult->stillRunning && killIfStillRunning && killFn) {
+                    uint64_t ka[2] = { (uint64_t)(int64_t)outResult->childPid, (uint64_t)SIGTERM };
+                    uint64_t kr = 0;
+                    KPRSessionCall(s, killFn, ka, 2, NULL, 0, 6000, &kr, report, "sp.kill_term");
+                    if (usleepFn) {
+                        uint64_t ua[1] = { 100000 };
+                        uint64_t ur = 0;
+                        KPRSessionCall(s, usleepFn, ua, 1, NULL, 0, 6000, &ur, report, "sp.post_kill");
+                    }
+                    uint64_t wpa[3] = { (uint64_t)(int64_t)outResult->childPid, statusOutAddr, (uint64_t)WNOHANG };
+                    uint64_t wpr = 0;
+                    if (KPRSessionCall(s, waitpidFn, wpa, 3, NULL, 0, 6000, &wpr, report, "sp.reap_term") &&
+                        KPRRetInt32(wpr) == outResult->childPid) {
+                        uint32_t rawSt = 0;
+                        if (KPRReadRemoteU32ViaFile(s, openFn, writeFn, closeFn,
+                                                    statusOutAddr, statPathAddr, localStat,
+                                                    &rawSt, report, "sp.read_status_term")) {
+                            outResult->haveWait = YES;
+                            outResult->waitStatus = (int32_t)rawSt;
+                        }
+                    }
+                }
+            }
+        }
+
+        NSString *captured = [NSString stringWithContentsOfFile:localOut encoding:NSUTF8StringEncoding error:nil];
+        if (!captured) {
+            NSData *rawOut = [NSData dataWithContentsOfFile:localOut];
+            if (rawOut.length) {
+                captured = [[NSString alloc] initWithData:rawOut encoding:NSISOLatin1StringEncoding];
+            }
+        }
+        outResult->childOutput = captured ?: @"";
+        return outResult->called;
+    } @finally {
+        unlink(localOut.fileSystemRepresentation);
+        unlink(localPid.fileSystemRepresentation);
+        unlink(localStat.fileSystemRepresentation);
+    }
 }
 
 @interface KPRootRemoteCallModule ()
