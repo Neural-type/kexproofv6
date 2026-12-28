@@ -588,6 +588,10 @@ static BOOL KPRInstallActions(uint64_t selfTask, uint64_t targetThread,
         [report appendString:@"  install: call thread resolution failed\n"];
         goto cleanup;
     }
+    if (!KPRDisableUserJOP(callThread, report)) {
+        [report appendString:@"  install: jop-disable on callThread failed; aborting\n"];
+        goto cleanup;
+    }
     callMon = KPRCreateExceptionPort();
     if (!callMon) goto cleanup;
     kern_return_t kr = thread_set_exception_ports(callPort,
@@ -644,9 +648,14 @@ static BOOL KPRInstallActions(uint64_t selfTask, uint64_t targetThread,
     st.__x[2] = exPort;
     st.__x[3] = kKPRExcBehavior;
     st.__x[4] = ARM_THREAD_STATE64;
-    st.__pc = (uint64_t)(uintptr_t)callFn;
+    st.__pc = ((uint64_t)(uintptr_t)callFn) & 0x7fffffffffULL;
+    if (!KPRIsFnVA(st.__pc)) {
+        [report appendFormat:@"  install: invalid bare callFn=0x%llx\n",
+         (unsigned long long)st.__pc];
+        goto cleanup;
+    }
     st.__lr = kKPRFakeLR;
-    st.__flags = 0;
+    st.__flags = 0x1;
 
     if (!KPRSendReply(&bootExc, &st, 0)) {
         [report appendString:@"  install: bootstrap reply send failed\n"];
@@ -1010,7 +1019,7 @@ static BOOL KPRSessionCall(KPRSession *s, uint64_t fn, const uint64_t *args,
     for (int i = 0; i < ndata && i < 10; i++) st.__x[19 + i] = data19[i];
     st.__pc = fn;
     st.__lr = kKPRFakeLR;
-    st.__flags = 0;
+    st.__flags = 0x1;
 
     KPRExcMsg held = s->pending;
     if (!KPRSendReply(&held, &st, 0)) {
