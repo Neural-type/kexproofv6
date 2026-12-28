@@ -6,7 +6,11 @@
 //  Copyright © 2022 Sileo Team. All rights reserved.
 //
 
-#import "ControlFileParserFast.h"
+#include "ControlFileParserFast.h"
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
 
 typedef enum PackageTags {
     PackageTagsNone = 0,
@@ -187,7 +191,7 @@ void parseControlFile(const uint8_t *rawControlData, size_t controlDataSize, boo
             endValue++;
         }
         
-        char *value = nil;
+        char *value = NULL;
         if (endValue > rawValue) {
             value = strndup(rawValue, endValue - rawValue);
         } else {
@@ -210,7 +214,7 @@ void parseControlFile(const uint8_t *rawControlData, size_t controlDataSize, boo
         if (len >= 0) {
             nextLineSeparator = strnstr(ptr, "\n", len);
         }
-        if (nextLineSeparator == nil && ptr < controlData + controlDataSize) {
+        if (nextLineSeparator == NULL && ptr < controlData + controlDataSize) {
             nextLineSeparator = controlData + controlDataSize;
         }
     }

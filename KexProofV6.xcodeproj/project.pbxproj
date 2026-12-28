@@ -2313,8 +2313,8 @@
 					"$(SRCROOT)/ThirdParty/partial/include",
 					"$(SRCROOT)/Sileo",
 					"$(SRCROOT)/Sileo/Contrib",
-					"$(SRCROOT)/Sileo/Backend/C Contrib",
-					"$(SRCROOT)/Sileo/Backend/Control File Parser",
+					"\"$(SRCROOT)/Sileo/Backend/C Contrib\"",
+					"\"$(SRCROOT)/Sileo/Backend/Control File Parser\"",
 					"$(SRCROOT)/Sileo/UI/WhiteBlur",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;
@@ -2359,8 +2359,8 @@
 					"$(SRCROOT)/ThirdParty/partial/include",
 					"$(SRCROOT)/Sileo",
 					"$(SRCROOT)/Sileo/Contrib",
-					"$(SRCROOT)/Sileo/Backend/C Contrib",
-					"$(SRCROOT)/Sileo/Backend/Control File Parser",
+					"\"$(SRCROOT)/Sileo/Backend/C Contrib\"",
+					"\"$(SRCROOT)/Sileo/Backend/Control File Parser\"",
 					"$(SRCROOT)/Sileo/UI/WhiteBlur",
 				);
 				INFOPLIST_FILE = Resources/Info.plist;

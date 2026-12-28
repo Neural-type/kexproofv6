@@ -7,6 +7,8 @@
 //
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <stdbool.h>
+#include <stdint.h>
 
 #ifndef ControlFileParserFast_h
 #define ControlFileParserFast_h
