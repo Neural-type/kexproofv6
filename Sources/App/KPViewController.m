@@ -3,6 +3,7 @@
 #import "KPDeviceInfoModule.h"
 #import "KPGoalPipelineView.h"
 #import "KPRootRemoteCallModule.h"
+#import "KPJailbreakSpawnModule.h"
 #import "KPLog.h"
 #import "KPLogTerminalView.h"
 #import "KPLogViewController.h"
@@ -34,8 +35,10 @@
 @property (nonatomic, strong) KPLogTerminalView *terminal;
 @property (nonatomic, strong) UIButton *krwButton;
 @property (nonatomic, strong) UIButton *rootButton;
+@property (nonatomic, strong) UIButton *spawnButton;
 @property (nonatomic, strong) KPTerminusKRWModule *krwModule;
 @property (nonatomic, strong) KPRootRemoteCallModule *rootModule;
+@property (nonatomic, strong) KPJailbreakSpawnModule *spawnModule;
 @property (nonatomic, copy) NSArray<id<KPTestModule>> *modules;
 @property (nonatomic, copy) NSArray<NSArray<id<KPTestModule>> *> *groupedModules;
 @property (nonatomic, copy) NSArray<NSNumber *> *activeSections;
@@ -107,8 +110,10 @@ static NSString *KPVCSysctlString(const char *name) {
 - (void)configureModules {
     self.krwModule = [[KPTerminusKRWModule alloc] init];
     self.rootModule = [[KPRootRemoteCallModule alloc] init];
+    self.spawnModule = [[KPJailbreakSpawnModule alloc] init];
     NSArray<id<KPTestModule>> *tableModules = @[
         self.rootModule,
+        self.spawnModule,
         [[KPStage3BoundaryProbeModule alloc] init],
         [[KPStage3PAPTCarrierModule alloc] init],
         [[KPStage3RemoteCallProbeModule alloc] init],
@@ -141,7 +146,7 @@ static NSString *KPVCSysctlString(const char *name) {
 }
 
 - (void)configureHeader {
-    self.headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 390, 660)];
+    self.headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 390, 740)];
 
     NSString *version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"6.0.0";
     NSString *machine = KPVCSysctlString("hw.machine");
@@ -192,11 +197,24 @@ static NSString *KPVCSysctlString(const char *name) {
     self.rootButton.configuration = rootConfiguration;
     [self.rootButton addTarget:self action:@selector(rootButtonTapped) forControlEvents:UIControlEventTouchUpInside];
 
+    self.spawnButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    self.spawnButton.translatesAutoresizingMaskIntoConstraints = NO;
+    UIButtonConfiguration *spawnConfiguration = [UIButtonConfiguration filledButtonConfiguration];
+    spawnConfiguration.title = @"Root Spawn & Sileo Probe";
+    spawnConfiguration.image = [UIImage systemImageNamed:@"hammer.fill"];
+    spawnConfiguration.imagePadding = 8;
+    spawnConfiguration.baseBackgroundColor = UIColor.systemPurpleColor;
+    spawnConfiguration.baseForegroundColor = UIColor.whiteColor;
+    spawnConfiguration.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+    spawnConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(12, 20, 12, 20);
+    self.spawnButton.configuration = spawnConfiguration;
+    [self.spawnButton addTarget:self action:@selector(spawnButtonTapped) forControlEvents:UIControlEventTouchUpInside];
+
     self.terminal = [[KPLogTerminalView alloc] initWithFrame:CGRectZero];
     [self.terminal.heightAnchor constraintGreaterThanOrEqualToConstant:210].active = YES;
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
-        versionLabel, targetLabel, self.pipelineView, self.statusView, self.krwButton, self.rootButton, self.terminal
+        versionLabel, targetLabel, self.pipelineView, self.statusView, self.krwButton, self.rootButton, self.spawnButton, self.terminal
     ]];
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     stack.axis = UILayoutConstraintAxisVertical;
@@ -206,6 +224,7 @@ static NSString *KPVCSysctlString(const char *name) {
     [stack setCustomSpacing:12 afterView:self.statusView];
     [stack setCustomSpacing:14 afterView:self.krwButton];
     [stack setCustomSpacing:14 afterView:self.rootButton];
+    [stack setCustomSpacing:14 afterView:self.spawnButton];
     [self.headerView addSubview:stack];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -214,7 +233,8 @@ static NSString *KPVCSysctlString(const char *name) {
         [stack.trailingAnchor constraintEqualToAnchor:self.headerView.trailingAnchor constant:-20],
         [stack.bottomAnchor constraintEqualToAnchor:self.headerView.bottomAnchor constant:-18],
         [self.krwButton.heightAnchor constraintEqualToConstant:50],
-        [self.rootButton.heightAnchor constraintEqualToConstant:50]
+        [self.rootButton.heightAnchor constraintEqualToConstant:50],
+        [self.spawnButton.heightAnchor constraintEqualToConstant:50]
     ]];
 }
 
@@ -319,6 +339,27 @@ static NSString *KPVCSysctlString(const char *name) {
     }
     self.rootButton.configuration = rcfg;
     self.rootButton.enabled = !self.jobRunning;
+
+    UIButtonConfiguration *scfg = self.spawnButton.configuration ?: [UIButtonConfiguration filledButtonConfiguration];
+    if (self.jobRunning) {
+        BOOL runningSpawn = [self.runningModuleID isEqualToString:self.spawnModule.identifier];
+        scfg.title = runningSpawn ? @"Running Root Spawn Probe…" : @"Pipeline Running…";
+        scfg.image = nil;
+        scfg.showsActivityIndicator = YES;
+        scfg.baseBackgroundColor = UIColor.systemPurpleColor;
+    } else if (self.spawnModule.lastRunPassed) {
+        scfg.title = @"Root Spawn Proven · Run Again";
+        scfg.image = [UIImage systemImageNamed:@"checkmark.shield.fill"];
+        scfg.showsActivityIndicator = NO;
+        scfg.baseBackgroundColor = UIColor.systemGreenColor;
+    } else {
+        scfg.title = @"Root Spawn & Sileo Probe";
+        scfg.image = [UIImage systemImageNamed:@"hammer.fill"];
+        scfg.showsActivityIndicator = NO;
+        scfg.baseBackgroundColor = UIColor.systemPurpleColor;
+    }
+    self.spawnButton.configuration = scfg;
+    self.spawnButton.enabled = !self.jobRunning;
 }
 
 - (void)krwButtonTapped {
@@ -332,6 +373,15 @@ static NSString *KPVCSysctlString(const char *name) {
         [self startModules:@[self.rootModule]];
     } else {
         [self startModules:@[self.krwModule, self.rootModule]];
+    }
+}
+
+- (void)spawnButtonTapped {
+    if (self.jobRunning) return;
+    if (krw_is_ready()) {
+        [self startModules:@[self.spawnModule]];
+    } else {
+        [self startModules:@[self.krwModule, self.spawnModule]];
     }
 }
 
@@ -430,10 +480,19 @@ static NSString *KPVCSysctlString(const char *name) {
         }
         [KPLog.shared clearBreadcrumb];
         BOOL ranRoot = [queue containsObject:self.rootModule];
+        BOOL ranSpawn = [queue containsObject:self.spawnModule];
         dispatch_async(dispatch_get_main_queue(), ^{
             self.jobRunning = NO;
             self.runningModuleID = nil;
-            if (ranRoot && !self.rootModule.lastRunPassed) {
+            if (ranSpawn && self.spawnModule.lastRunPassed) {
+                [self.statusView updateWithState:KPStatusStateSuccess
+                                           title:@"Root Spawn Proven (uid=0)"
+                                          detail:self.spawnModule.statusSummary];
+            } else if (ranSpawn) {
+                [self.statusView updateWithState:KPStatusStateIdle
+                                           title:@"Root Spawn Probe Result"
+                                          detail:self.spawnModule.statusSummary];
+            } else if (ranRoot && !self.rootModule.lastRunPassed) {
                 [self.statusView updateWithState:KPStatusStateError
                                            title:@"Root Not Proven"
                                           detail:self.rootModule.statusSummary];
