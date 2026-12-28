@@ -993,7 +993,7 @@ static BOOL KPXT6LocateMachoCS(NSData *macho, uint32_t *outDataOffAbs, uint32_t 
     size_t total = macho.length;
     uint64_t sliceOff = 0;
 
-    if (b[0] == 0xfe && b[1] == 0xed && b[2] == 0xfa && b[3] == 0xcf) {
+    if (KPXT6LE32(b) == 0xfeedfacf) {
         sliceOff = 0;
     } else if (b[0] == 0xca && b[1] == 0xfe && b[2] == 0xba && (b[3] == 0xbe || b[3] == 0xbf)) {
         BOOL is64 = (b[3] == 0xbf);
@@ -1367,7 +1367,7 @@ static NSString *KPXT6SelfCheckECMS(NSData *cms, NSData *wantSignerCert, NSUInte
     self.statusSummary = @"Running v6";
     NSMutableString *report = [NSMutableString stringWithString:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v6 (%s) ===\n"];
     // Put ASCII marker via %s into report format? Keep explicit ASCII C string in binary:
-    [report setString:[NSString stringWithFormat:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v6 marker=%s ===\n", "txm6-v1"]];
+    [report setString:[NSString stringWithFormat:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v6 marker=%s ===\n", "txm6-v2"]];
 
     NSString *docsDir = KPXT4DocumentsDir();
     NSString *stagePath = [docsDir stringByAppendingPathComponent:@"txm_bug_stage.txt"];
@@ -1459,11 +1459,10 @@ static NSString *KPXT6SelfCheckECMS(NSData *cms, NSData *wantSignerCert, NSUInte
              locOK, csDataOff, csDataSize, sbOK, (unsigned long)origCSBlobCMS.length,
              (unsigned long)origCDBlob.length, sbSummary);
 
-    if (!sbOK || !origCSBlobCMS.length) {
-        KPXT4Out(report, @"VERDICT: V6_CSBLOB_CMS_NOT_FOUND (cannot locate type=0x10000 CSMAGIC_BLOBWRAPPER)");
-        self.statusSummary = @"cs_blob CMS not found";
-        KPXT4SetDurableStage(@"v6_failed_no_csblob_cms");
-        return report;
+    BOOL hasCS = (sbOK && origCSBlobCMS.length > 0 && origCDBlob.length > 0 && csDataSize > 0);
+    if (!hasCS) {
+        uint32_t m0 = srcMacho.length >= 4 ? KPXT6LE32((const uint8_t *)srcMacho.bytes) : 0;
+        KPXT4Out(report, @"cs_blob CMS missing/unparsed (locOK=%d magic=0x%x sbOK=%d csCMSLen=%lu CDLen=%lu) — continuing profile-only variants", locOK, m0, sbOK, (unsigned long)origCSBlobCMS.length, (unsigned long)origCDBlob.length);
     }
 
     NSData *cSafe = KPXTBlob(kXT_CERT_S_SAFE, sizeof(kXT_CERT_S_SAFE));
@@ -1472,7 +1471,7 @@ static NSString *KPXT6SelfCheckECMS(NSData *cms, NSData *wantSignerCert, NSUInte
     // Build cs_blob CMS variants: compact (signer cert only -> fits original datasize) and full (with orig certs for fcntl)
     NSArray<NSString *> *csLabels = @[@"cs-sa", @"cs-cd"];
     NSMutableArray<NSDictionary *> *csVariants = [NSMutableArray array];
-    for (NSUInteger vi = 0; vi < csLabels.count; vi++) {
+    for (NSUInteger vi = 0; hasCS && vi < csLabels.count; vi++) {
         int zMode = (vi == 0) ? 0 : 1;
         NSString *baseLabel = csLabels[vi];
         for (int t = 0; t < 2; t++) {
@@ -1558,7 +1557,7 @@ static NSString *KPXT6SelfCheckECMS(NSData *cms, NSData *wantSignerCert, NSUInte
         }];
     }
 
-    for (NSDictionary *item in faQueue) {
+    for (NSDictionary *item in (origSB.length ? faQueue : @[])) {
         @autoreleasepool {
             NSString *label = item[@"label"];
             NSData *sbFull = item[@"sb"];
@@ -1635,7 +1634,7 @@ static NSString *KPXT6SelfCheckECMS(NSData *cms, NSData *wantSignerCert, NSUInte
     // =========================================================================
     int quiesceSt = krw_transport_quiesce(10000);
     BOOL bulkActive = KPS3BeginBulkSession(report);
-    KPXT4Out(report, @"KRW bulk session begin: quiesce=%d bulkActive=%d (marker=%s)", quiesceSt, bulkActive, "txm6-v1");
+    KPXT4Out(report, @"KRW bulk session begin: quiesce=%d bulkActive=%d (marker=%s)", quiesceSt, bulkActive, "txm6-v2");
     @try {
         if (!bulkActive) {
             KPXT4Out(report, @"VERDICT: V6_BULK_KRW_BEGIN_FAIL");
