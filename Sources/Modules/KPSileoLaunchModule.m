@@ -3,6 +3,7 @@
 #import "KPRootRemoteCallModule.h"
 #import "KPSoftSymbols.h"
 #import "KPStage3KernelHelpers.h"
+#import "KexProofV6-Swift.h"
 #import "krw.h"
 
 #import <UIKit/UIKit.h>
@@ -615,6 +616,9 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                         [jbRoot stringByAppendingPathComponent:@"etc"],
                         [jbRoot stringByAppendingPathComponent:@"etc/apt"],
                         [jbRoot stringByAppendingPathComponent:@"etc/apt/sources.list.d"],
+                        [jbRoot stringByAppendingPathComponent:@"Library"],
+                        [jbRoot stringByAppendingPathComponent:@"Library/dpkg"],
+                        [jbRoot stringByAppendingPathComponent:@"Library/dpkg/info"],
                     ];
 
                     uint64_t scratchStr = lbuf;
@@ -758,6 +762,41 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                                                       NULL, 0, docsDir, @"sileo", 1500, YES, &sileoRes, report);
                         }
 
+                        if (openFn && closeFn) {
+                            NSString *strappedMarker = [jbRoot stringByAppendingPathComponent:@".procursus_strapped"];
+                            if (KPRPlantString(&ls, setjmpFn, pDirTmp, strappedMarker.fileSystemRepresentation, report, "sl.p_strapped")) {
+                                uint64_t oa[3] = { pDirTmp, (uint64_t)(O_WRONLY | O_CREAT), 0644 };
+                                uint64_t fdr = 0;
+                                if (KPRSessionCall(&ls, openFn, oa, 3, NULL, 0, 5000, &fdr, report, "sl.open_strapped")) {
+                                    int32_t sfd = KPRRetInt32(fdr);
+                                    if (sfd >= 0) {
+                                        uint64_t ca[1] = { (uint64_t)sfd };
+                                        uint64_t cr = 0;
+                                        KPRSessionCall(&ls, closeFn, ca, 1, NULL, 0, 5000, &cr, report, "sl.close_strapped");
+                                    }
+                                }
+                            }
+                        }
+
+                        NSString *syncSourcesTmp = [docsDir stringByAppendingPathComponent:@"kp6_sync_sources.tmp"];
+                        NSString *syncStatusTmp = [docsDir stringByAppendingPathComponent:@"kp6_sync_status.tmp"];
+                        unlink(syncSourcesTmp.fileSystemRepresentation);
+                        unlink(syncStatusTmp.fileSystemRepresentation);
+                        if (KPRPlantString(&ls, setjmpFn, pSrcSileo, "/var/jb/etc/apt/sources.list.d/sileo.sources", report, "sl.p_jsrc") &&
+                            KPRPlantString(&ls, setjmpFn, pDstSileo, syncSourcesTmp.fileSystemRepresentation, report, "sl.p_lsrc")) {
+                            uint64_t cpaS[4] = { pSrcSileo, pDstSileo, 0, kKSCopyfileData };
+                            uint64_t rS = 0;
+                            KPRSessionCall(&ls, copyfileFn, cpaS, 4, NULL, 0, 5000, &rS, report, "sl.pull_sources");
+                            chmod(syncSourcesTmp.fileSystemRepresentation, 0644);
+                        }
+                        if (KPRPlantString(&ls, setjmpFn, pSrcSileo, "/var/jb/Library/dpkg/status", report, "sl.p_jstat") &&
+                            KPRPlantString(&ls, setjmpFn, pDstSileo, syncStatusTmp.fileSystemRepresentation, report, "sl.p_lstat")) {
+                            uint64_t cpaD[4] = { pSrcSileo, pDstSileo, 0, kKSCopyfileData };
+                            uint64_t rD = 0;
+                            KPRSessionCall(&ls, copyfileFn, cpaD, 4, NULL, 0, 5000, &rD, report, "sl.pull_status");
+                            chmod(syncStatusTmp.fileSystemRepresentation, 0644);
+                        }
+
                         if (lbuf && freeFn) {
                             uint64_t fa[1] = { lbuf };
                             uint64_t fr = 0;
@@ -765,6 +804,15 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                             lbuf = 0;
                         }
                         ldRestored = KPRSessionStop(&ls, report, "sileo-ld");
+
+                        NSData *syncedSourcesData = [NSData dataWithContentsOfFile:syncSourcesTmp];
+                        NSData *syncedStatusData = [NSData dataWithContentsOfFile:syncStatusTmp];
+                        unlink(syncSourcesTmp.fileSystemRepresentation);
+                        unlink(syncStatusTmp.fileSystemRepresentation);
+                        NSString *syncNote = [KPSileoLauncher syncStagingStateWithRootlessStaged:(cp1Ret == 0 || syRet == 0)
+                                                                                     sourcesData:syncedSourcesData
+                                                                                  dpkgStatusData:syncedStatusData];
+                        [report appendFormat:@"Container sync: %@\n", syncNote];
 
                         char uiDesc[96], slDesc[96];
                         KSFormatWaitSummary(&uiRes, uiDesc, sizeof(uiDesc));
@@ -791,9 +839,19 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
 
                         BOOL sileoRanClean = (sileoRes.called && sileoRes.spawnRet == 0 &&
                                               (sileoRes.stillRunning || (sileoRes.haveWait && WIFEXITED(sileoRes.waitStatus))));
+                        BOOL embeddedLaunched = NO;
+                        if (!launched && !sileoRanClean && sileoXOK == 0) {
+                            embeddedLaunched = [KPSileoLauncher launchFromWindow:nil];
+                            [report appendFormat:@"Embedded signed Sileo UI launcher: ok=%d (KexProofV6 CMS-signed TabBarController)\n",
+                             embeddedLaunched];
+                        }
+
                         if (launched || sileoRanClean) {
                             verdict = @"SILEO_LAUNCHED";
                             summary = launched ? @"Sileo registered & opened" : @"Sileo binary executed (pid valid)";
+                        } else if (embeddedLaunched) {
+                            verdict = @"SILEO_LAUNCHED";
+                            summary = @"Embedded Sileo launched (/var/jb exec blocked by TXM)";
                         } else if (sileoXOK == 0) {
                             verdict = @"SILEO_STAGED_TXM_BLOCKED";
                             summary = [NSString stringWithFormat:@"/var/jb/Applications/Sileo.app staged; exec blocked (%s)", slDesc];

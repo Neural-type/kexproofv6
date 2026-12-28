@@ -69,6 +69,12 @@ def main() -> None:
     assert "KPJailbreakSpawnModule" in vc
     assert "KPSileoLaunchModule" in vc
     assert "sileo_stage.tar.gz in Resources" in pbx
+    assert "KPSileoLauncher.swift in Sources" in pbx
+    assert "KPSileoUIKitCompat.m in Sources" in pbx
+    assert "decompression.c in Sources" in pbx
+    assert "SileoMain.storyboard in Resources" in pbx
+    assert "libzstd.1.tbd" not in pbx
+    assert "liblzma.5.tbd" not in pbx
     assert "KPRootRemoteCallModule" in vc
     assert "KPTerminusKRWModule" in vc
     assert "KPGoalPipelineView" in vc
