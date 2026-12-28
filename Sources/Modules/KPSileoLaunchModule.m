@@ -8,6 +8,9 @@
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
 #import <errno.h>
+#import <fcntl.h>
+#import <libkern/OSByteOrder.h>
+#import <mach-o/loader.h>
 #import <mach/mach.h>
 #import <objc/message.h>
 #import <stdint.h>
@@ -278,6 +281,62 @@ static BOOL KSTryOpenSileoInWorkspace(NSMutableString *report) {
     return opened;
 }
 
+static void KSAuditStagedMachO(NSString *path, const char *label, NSMutableString *report) {
+    NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
+    if (!data || data.length < sizeof(struct mach_header_64)) {
+        [report appendFormat:@"  macho[%s]: missing/short (%lu)\n", label, (unsigned long)data.length];
+        return;
+    }
+    const uint8_t *b = (const uint8_t *)data.bytes;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)b;
+    if (mh->magic != MH_MAGIC_64) {
+        [report appendFormat:@"  macho[%s]: magic=0x%08x\n", label, mh->magic];
+        return;
+    }
+
+    uint32_t csOff = 0, csSize = 0;
+    size_t off = sizeof(struct mach_header_64);
+    for (uint32_t i = 0; i < mh->ncmds && off + sizeof(struct load_command) <= data.length; i++) {
+        const struct load_command *lc = (const struct load_command *)(b + off);
+        if (lc->cmdsize < sizeof(struct load_command) || off + lc->cmdsize > data.length) break;
+        if (lc->cmd == LC_CODE_SIGNATURE && lc->cmdsize >= sizeof(struct linkedit_data_command)) {
+            const struct linkedit_data_command *ldc = (const struct linkedit_data_command *)lc;
+            csOff = ldc->dataoff;
+            csSize = ldc->datasize;
+            break;
+        }
+        off += lc->cmdsize;
+    }
+
+    uint32_t csFlags = 0, tidOff = 0;
+    BOOL hasCD = NO, hasCMS = NO, hasEnts = NO;
+    if (csOff > 0 && csSize >= 12 && (uint64_t)csOff + csSize <= data.length) {
+        uint32_t sbMagic = OSSwapBigToHostInt32(*(const uint32_t *)(b + csOff));
+        uint32_t sbCnt = OSSwapBigToHostInt32(*(const uint32_t *)(b + csOff + 8));
+        if (sbMagic == 0xfade0cc0U && sbCnt <= 32 && (uint64_t)csOff + 12 + sbCnt * 8 <= data.length) {
+            for (uint32_t i = 0; i < sbCnt; i++) {
+                uint32_t btype = OSSwapBigToHostInt32(*(const uint32_t *)(b + csOff + 12 + i * 8));
+                uint32_t boff = OSSwapBigToHostInt32(*(const uint32_t *)(b + csOff + 16 + i * 8));
+                if (btype == 0x10000U) hasCMS = YES;
+                if (btype == 5U || btype == 7U) hasEnts = YES;
+                if ((btype == 0U || btype == 0x1000U) && boff + 52 <= csSize) {
+                    const uint8_t *cd = b + csOff + boff;
+                    if (OSSwapBigToHostInt32(*(const uint32_t *)cd) == 0xfade0c02U) {
+                        hasCD = YES;
+                        csFlags = OSSwapBigToHostInt32(*(const uint32_t *)(cd + 12));
+                        tidOff = OSSwapBigToHostInt32(*(const uint32_t *)(cd + 48));
+                    }
+                }
+            }
+        }
+    }
+
+    struct stat st = {0};
+    unsigned mode = (stat(path.fileSystemRepresentation, &st) == 0) ? (unsigned)(st.st_mode & 07777) : 0;
+    [report appendFormat:@"  macho[%s]: cpu=0x%x/0x%x mode=0%o cd=%d flags=0x%x tidOff=%u cms=%d ents=%d\n",
+     label, mh->cputype, mh->cpusubtype, mode, hasCD, csFlags, tidOff, hasCMS, hasEnts];
+}
+
 static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) {
     if (!sr->called) {
         snprintf(buf, sz, "not-called");
@@ -350,15 +409,33 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
     }
 
     NSString *stagedSileoBin = [stageDir stringByAppendingPathComponent:@"Applications/Sileo.app/Sileo"];
+    NSString *stagedGmrBin = [stageDir stringByAppendingPathComponent:@"Applications/Sileo.app/giveMeRoot"];
     NSString *stagedUicacheBin = [stageDir stringByAppendingPathComponent:@"usr/bin/uicache"];
     [report appendFormat:@"Unpacked local stage: entries=%lu sileo=%d uicache=%d\n",
      (unsigned long)entryCount,
      [NSFileManager.defaultManager fileExistsAtPath:stagedSileoBin],
      [NSFileManager.defaultManager fileExistsAtPath:stagedUicacheBin]];
 
+    NSArray<NSString *> *stagedDylibs = @[
+        @"usr/lib/liblzma.5.dylib",
+        @"usr/lib/libzstd.1.5.2.dylib",
+        @"usr/lib/libiosexec.1.dylib",
+        @"usr/lib/libintl.8.dylib",
+    ];
+    for (NSString *rel in stagedDylibs) {
+        chmod([stageDir stringByAppendingPathComponent:rel].fileSystemRepresentation, 0755);
+    }
+
+    [report appendString:@"Staged Mach-O code-signature preflight:\n"];
+    KSAuditStagedMachO(stagedSileoBin, "Sileo", report);
+    KSAuditStagedMachO(stagedUicacheBin, "uicache", report);
+    KSAuditStagedMachO(stagedGmrBin, "giveMeRoot", report);
+    for (NSString *rel in stagedDylibs) {
+        KSAuditStagedMachO([stageDir stringByAppendingPathComponent:rel], rel.lastPathComponent.UTF8String, report);
+    }
+
     NSString *bootHash = KSCopyBootManifestHash();
-    NSString *jbRoot = [NSString stringWithFormat:@"/private/preboot/%@/jb-kp6/procursus", bootHash];
-    [report appendFormat:@"Boot manifest hash: %@\nTarget jbroot: %@\n", bootHash, jbRoot];
+    [report appendFormat:@"Boot manifest hash (IODeviceTree:/chosen): %@\n", bootHash];
 
     KRWInfo info = krw_info();
     uint64_t slide = info.kernelSlide;
@@ -451,6 +528,10 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                     uint64_t removefileFn = KPRTargetFn(KPRFnAddr("removefile"), fnAdjust);
                     uint64_t unlinkFn = KPRTargetFn(KPRFnAddr("unlink"), fnAdjust);
                     uint64_t symlinkFn = KPRTargetFn(KPRFnAddr("symlink"), fnAdjust);
+                    uint64_t readlinkFn = KPRTargetFn(KPRFnAddr("readlink"), fnAdjust);
+                    uint64_t openFn = KPRTargetFn(KPRFnAddr("open"), fnAdjust);
+                    uint64_t writeFn = KPRTargetFn(KPRFnAddr("write"), fnAdjust);
+                    uint64_t closeFn = KPRTargetFn(KPRFnAddr("close"), fnAdjust);
                     uint64_t chmodFn = KPRTargetFn(KPRFnAddr("chmod"), fnAdjust);
                     uint64_t chownFn = KPRTargetFn(KPRFnAddr("chown"), fnAdjust);
 
@@ -465,6 +546,57 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                         uint64_t msRet = 0;
                         setupOK = KPRSessionCall(&ls, memsetFn, msArgs, 3, NULL, 0, 6000, &msRet, report, "sl.zero");
                     }
+
+                    if (setupOK && readlinkFn && openFn && writeFn && closeFn) {
+                        uint64_t pActivePath = lbuf + 0x1b00;
+                        uint64_t pActiveOut = lbuf + 0x1c00;
+                        uint64_t pLocalLink = lbuf + 0x1e00;
+                        NSString *localLink = [docsDir stringByAppendingPathComponent:@"kp6_active_link.txt"];
+                        unlink(localLink.fileSystemRepresentation);
+                        if (KPRPlantString(&ls, setjmpFn, pActivePath, "/private/preboot/active", report, "sl.p_active") &&
+                            KPRPlantString(&ls, setjmpFn, pLocalLink, localLink.fileSystemRepresentation, report, "sl.p_llink")) {
+                            uint64_t rla[3] = { pActivePath, pActiveOut, 255 };
+                            uint64_t rlr = 0;
+                            if (KPRSessionCall(&ls, readlinkFn, rla, 3, NULL, 0, 5000, &rlr, report, "sl.readlink_active")) {
+                                int32_t rlLen = KPRRetInt32(rlr);
+                                NSString *actStr = nil;
+                                if (rlLen > 0 && rlLen < 256) {
+                                    [[NSData data] writeToFile:localLink atomically:NO];
+                                    chmod(localLink.fileSystemRepresentation, 0644);
+                                    uint64_t oa[3] = { pLocalLink, (uint64_t)(O_WRONLY | O_CREAT | O_TRUNC), 0644 };
+                                    uint64_t fdr = 0;
+                                    if (KPRSessionCall(&ls, openFn, oa, 3, NULL, 0, 5000, &fdr, report, "sl.open_link")) {
+                                        int32_t lfd = KPRRetInt32(fdr);
+                                        if (lfd >= 0) {
+                                            uint64_t wa[3] = { (uint64_t)lfd, pActiveOut, (uint64_t)rlLen };
+                                            uint64_t wr = 0;
+                                            BOOL wok = KPRSessionCall(&ls, writeFn, wa, 3, NULL, 0, 5000, &wr, report, "sl.write_link");
+                                            uint64_t ca[1] = { (uint64_t)lfd };
+                                            uint64_t cr = 0;
+                                            KPRSessionCall(&ls, closeFn, ca, 1, NULL, 0, 5000, &cr, report, "sl.close_link");
+                                            if (wok && (int64_t)wr == rlLen) {
+                                                NSData *linkData = [NSData dataWithContentsOfFile:localLink];
+                                                if (linkData.length > 0) {
+                                                    actStr = [[NSString alloc] initWithData:linkData encoding:NSUTF8StringEncoding];
+                                                }
+                                            }
+                                        }
+                                    }
+                                    unlink(localLink.fileSystemRepresentation);
+                                }
+                                NSString *cand = actStr ? actStr.lastPathComponent : nil;
+                                [report appendFormat:@"/private/preboot/active readlink=%d -> %@ (cand=%@)\n",
+                                 rlLen, actStr ?: @"(none)", cand ?: @"(none)"];
+                                if ([bootHash isEqualToString:@"default"] && cand.length >= 16 &&
+                                    KSIsSafeRelativePath(cand)) {
+                                    bootHash = cand;
+                                }
+                            }
+                        }
+                    }
+
+                    NSString *jbRoot = [NSString stringWithFormat:@"/private/preboot/%@/jb-kp6/procursus", bootHash];
+                    [report appendFormat:@"Target jbroot: %@\n", jbRoot];
 
                     NSString *jbBase = [jbRoot stringByDeletingLastPathComponent];
                     NSString *jbHashDir = [jbBase stringByDeletingLastPathComponent];
@@ -576,6 +708,17 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                             KPRSessionCall(&ls, chmodFn, ch2, 2, NULL, 0, 5000, &r2, report, "sl.chmod_gmr");
                             uint64_t ch3[2] = { pDstUicache, 0755 }; uint64_t r3 = 0;
                             KPRSessionCall(&ls, chmodFn, ch3, 2, NULL, 0, 5000, &r3, report, "sl.chmod_ui");
+                            for (NSString *rel in stagedDylibs) {
+                                NSString *dstDylib = [jbRoot stringByAppendingPathComponent:rel];
+                                if (KPRPlantString(&ls, setjmpFn, pDirTmp, dstDylib.fileSystemRepresentation, report, "sl.p_dylib")) {
+                                    uint64_t chd[2] = { pDirTmp, 0755 }; uint64_t rd = 0;
+                                    KPRSessionCall(&ls, chmodFn, chd, 2, NULL, 0, 5000, &rd, report, "sl.chmod_dylib");
+                                    if (chownFn) {
+                                        uint64_t owd[3] = { pDirTmp, 0, 0 }; uint64_t rwd = 0;
+                                        KPRSessionCall(&ls, chownFn, owd, 3, NULL, 0, 5000, &rwd, report, "sl.chown_dylib");
+                                    }
+                                }
+                            }
                         }
                         if (chownFn) {
                             uint64_t ow1[3] = { pDstSileo, 0, 0 }; uint64_t r1 = 0;
@@ -654,8 +797,8 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
                         } else if (sileoXOK == 0) {
                             verdict = @"SILEO_STAGED_TXM_BLOCKED";
                             summary = [NSString stringWithFormat:@"/var/jb/Applications/Sileo.app staged; exec blocked (%s)", slDesc];
-                            [report appendString:@"\nNEXT GATE: Ad-hoc Sileo/uicache binaries require TXM TrustCache acceptance "
-                             "(or re-signing with a matching Apple Developer profile + bundled dylibs).\n"];
+                            [report appendString:@"\nNEXT GATE: On 24A446, TXM EL2 (txm_4750c / txm_47dcc) rejects non-TrustCache "
+                             "Mach-O binaries with tidOff==0 or without a valid CMS/profile signature chain (EBADEXEC=85).\n"];
                         } else {
                             verdict = @"SILEO_STAGE_INCOMPLETE";
                             summary = [NSString stringWithFormat:@"Stage failed (prebootW=%d cp=%d sym=%d)", prebootW, cp1Ret, syRet];
