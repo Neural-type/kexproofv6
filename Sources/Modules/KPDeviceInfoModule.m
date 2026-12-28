@@ -10,6 +10,8 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <errno.h>
 #import <fcntl.h>
+#import <signal.h>
+#import <spawn.h>
 #import <stdatomic.h>
 #import <string.h>
 #import <sys/stat.h>
