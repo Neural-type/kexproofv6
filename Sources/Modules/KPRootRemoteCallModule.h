@@ -71,6 +71,11 @@ BOOL KPRSessionCall(KPRSession *s, uint64_t fn, const uint64_t * _Nullable args,
                     int nargs, const uint64_t * _Nullable data19, int ndata,
                     int timeoutMs, uint64_t * _Nullable retOut,
                     NSMutableString *report, const char *label);
+BOOL KPRSessionCallSvc(KPRSession *s, uint64_t svcRetGadget, uint64_t sysno,
+                       const uint64_t * _Nullable args, int nargs,
+                       int timeoutMs, uint64_t * _Nullable retOut,
+                       uint64_t * _Nullable cpsrOut,
+                       NSMutableString *report, const char *label);
 BOOL KPRSessionStop(KPRSession *s, NSMutableString *report, const char *tag);
 BOOL KPRPlantBytes(KPRSession *s, uint64_t setjmpFn, uint64_t dstAddr,
                    const void *bytes, size_t len,

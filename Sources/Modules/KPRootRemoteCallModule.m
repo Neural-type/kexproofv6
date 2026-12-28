@@ -1309,6 +1309,59 @@ BOOL KPRSessionCall(KPRSession *s, uint64_t fn, const uint64_t *args,
     return YES;
 }
 
+BOOL KPRSessionCallSvc(KPRSession *s, uint64_t svcRetGadget, uint64_t sysno,
+                       const uint64_t *args, int nargs,
+                       int timeoutMs, uint64_t *retOut, uint64_t *cpsrOut,
+                       NSMutableString *report, const char *label) {
+    if (retOut) *retOut = 0;
+    if (cpsrOut) *cpsrOut = 0;
+    if (!s || !s->exPort || !KPRIsFnVA(svcRetGadget)) return NO;
+    if (!s->havePending) {
+        if (!KPRWaitException(s->exPort, &s->pending, timeoutMs)) {
+            [report appendFormat:@"  [svc] %s: no pending exception\n", label];
+            return NO;
+        }
+        s->havePending = YES;
+    }
+    if (!KPRClearInMachException(s->thread, 3)) {
+        [report appendFormat:@"  svc %s: cannot clear TH_IN_MACH_EXCEPTION; holding pending\n", label];
+        return NO;
+    }
+
+    KPRThreadState64 st = s->pending.threadState;
+    for (int i = 0; i < nargs && i < 8; i++) st.__x[i] = args[i];
+    st.__x[16] = sysno;
+    st.__pc = svcRetGadget;
+    st.__lr = kKPRFakeLR;
+    st.__flags = 0x1;
+
+    KPRExcMsg held = s->pending;
+    if (!KPRSendReply(&held, &st, 0)) {
+        [report appendFormat:@"  svc %s: reply send failed\n", label];
+        return NO;
+    }
+    s->havePending = NO;
+
+    KPRExcMsg exc2;
+    if (!KPRWaitException(s->exPort, &exc2, timeoutMs)) {
+        [report appendFormat:@"  svc %s: sysno=%llu timeout waiting return (deferred restore will handle)\n",
+         label, (unsigned long long)sysno];
+        return NO;
+    }
+    s->pending = exc2;
+    s->havePending = YES;
+    uint64_t r = exc2.threadState.__x[0];
+    uint32_t cp = exc2.threadState.__cpsr;
+    if (retOut) *retOut = r;
+    if (cpsrOut) *cpsrOut = cp;
+    uint64_t pcLow = exc2.threadState.__pc & 0xffffffffffULL;
+    BOOL clean = (pcLow == kKPRFakeLR) || (exc2.codeSecond == kKPRFakeLR);
+    [report appendFormat:@"  svc %s: sysno=%llu ret=0x%llx (int=%d) cpsr=0x%x pc=0x%llx clean=%d\n",
+     label, (unsigned long long)sysno, (unsigned long long)r,
+     (int)KPRRetInt32(r), (unsigned)cp, (unsigned long long)exc2.threadState.__pc, clean];
+    return YES;
+}
+
 BOOL KPRSessionStop(KPRSession *s, NSMutableString *report, const char *tag) {
     if (!s || !s->exPort) return NO;
     s->active = NO;
