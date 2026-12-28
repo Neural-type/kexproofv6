@@ -615,6 +615,14 @@ static BOOL KPRInstallActions(uint64_t selfTask, uint64_t targetThread,
 
     KPRThreadState64 st;
     memset(&st, 0, sizeof(st));
+    mach_msg_type_number_t stateCount = ARM_THREAD_STATE64_COUNT;
+    kr = thread_get_state(callPort, ARM_THREAD_STATE64, (thread_state_t)&st, &stateCount);
+    if (kr != KERN_SUCCESS || stateCount != ARM_THREAD_STATE64_COUNT) {
+        [report appendFormat:@"  install: call thread_get_state kr=0x%x count=%u\n", kr, stateCount];
+        goto cleanup;
+    }
+    memset(st.__x, 0, sizeof(st.__x));
+    st.__fp = 0;
     st.__sp = (uint64_t)(uintptr_t)callStack + 0x8000;
     st.__x[0] = dummyPort;
     st.__x[1] = kKPRInstallMask;
@@ -627,6 +635,9 @@ static BOOL KPRInstallActions(uint64_t selfTask, uint64_t targetThread,
     void (*doneTrap)(void) = KPRCallDoneTrap;
     arm_thread_state64_set_lr_fptr(s64, doneTrap);
     memcpy(&st, &s64, sizeof(st));
+    [report appendFormat:@"  install: bootstrap flags=0x%x cpsr=0x%x pc=0x%llx lr=0x%llx sp=0x%llx\n",
+     st.__flags, st.__cpsr, (unsigned long long)st.__pc,
+     (unsigned long long)st.__lr, (unsigned long long)st.__sp];
     kr = thread_set_state(callPort, ARM_THREAD_STATE64, (thread_state_t)&st,
                           ARM_THREAD_STATE64_COUNT);
     if (kr != KERN_SUCCESS) {
@@ -644,9 +655,13 @@ static BOOL KPRInstallActions(uint64_t selfTask, uint64_t targetThread,
     KPRExcMsg early;
     if (KPRWaitException(callMon, &early, 0)) {
         callGotMsg = YES;
-        [report appendFormat:@"  install: syscall thread returned early without blocking exc=%u pc=0x%llx x0=0x%llx\n",
-         early.exception, (unsigned long long)early.threadState.__pc,
-         (unsigned long long)early.threadState.__x[0]];
+        [report appendFormat:@"  install: syscall thread returned early without blocking exc=%u code1=0x%llx code2=0x%llx pc=0x%llx lr=0x%llx sp=0x%llx x0=0x%llx flags=0x%x\n",
+         early.exception, (unsigned long long)early.codeFirst,
+         (unsigned long long)early.codeSecond,
+         (unsigned long long)early.threadState.__pc,
+         (unsigned long long)early.threadState.__lr,
+         (unsigned long long)early.threadState.__sp,
+         (unsigned long long)early.threadState.__x[0], early.threadState.__flags];
         goto cleanup;
     }
 
@@ -1089,7 +1104,7 @@ static void *KPRSpinThreadMain(void *arg) {
 
 static uint64_t KPRLocalSharedCacheSlide(void) {
     void *sym = dlsym(RTLD_DEFAULT, "getpid");
-    uint64_t target = (uint64_t)(uintptr_t)sym;
+    uint64_t target = ((uint64_t)(uintptr_t)sym) & 0x7fffffffffULL;
     if (!target) return 0;
     uint32_t count = _dyld_image_count();
     for (uint32_t i = 0; i < count; i++) {
