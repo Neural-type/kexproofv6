@@ -158,21 +158,6 @@ static void KPRLogLine(NSString *line) {
     [KPLog.shared appendFormat:@"[root] %@", line];
 }
 
-#if defined(__arm64__)
-__attribute__((naked, noinline))
-static void KPRCallDoneTrap(void) {
-    __asm__ volatile(
-        "mov x9, #0x401\n"
-        "ldr x9, [x9]\n"
-        "brk #0\n");
-}
-#else
-static void KPRCallDoneTrap(void) {
-    volatile uint64_t *bad = (volatile uint64_t *)(uintptr_t)0x401;
-    (void)bad;
-}
-#endif
-
 static uint64_t KPRFnAddr(const char *name) {
     void *sym = dlsym(RTLD_DEFAULT, name);
     return ((uint64_t)(uintptr_t)sym) & 0x7fffffffffULL;
