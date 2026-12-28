@@ -6,7 +6,6 @@
 //  Copyright © 2022 Sileo Team. All rights reserved.
 //
 
-import Alderis
 import UIKit
 import Evander
 
@@ -343,25 +342,11 @@ extension SettingsViewController { // UITableViewDataSource
     }
     
     private func presentAlderis() {
-        if #available(iOS 14, *) {
-            let colorPickerViewController = UIColorPickerViewController()
-            colorPickerViewController.delegate = self
-            colorPickerViewController.supportsAlpha = false
-            colorPickerViewController.selectedColor = .tintColor
-            self.present(colorPickerViewController, animated: true)
-        } else {
-            let colorPickerViewController = ColorPickerViewController()
-            colorPickerViewController.delegate = self
-            colorPickerViewController.configuration = ColorPickerConfiguration(color: .tintColor)
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                if #available(iOS 13, *) {
-                    colorPickerViewController.popoverPresentationController?.sourceView = self.navigationController?.view
-                }
-            }
-            colorPickerViewController.modalPresentationStyle = .overFullScreen
-            self.parent?.present(colorPickerViewController, animated: true, completion: nil)
-        }
-        
+        let colorPickerViewController = UIColorPickerViewController()
+        colorPickerViewController.delegate = self
+        colorPickerViewController.supportsAlpha = false
+        colorPickerViewController.selectedColor = .tintColor
+        self.present(colorPickerViewController, animated: true)
     }
     
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
@@ -381,12 +366,6 @@ extension SettingsViewController { // UITableViewDataSource
         SileoThemeManager.shared.activate(theme: SileoThemeManager.shared.themeList[index])
     }
 
-}
-
-extension SettingsViewController: ColorPickerDelegate {
-    func colorPicker(_ colorPicker: ColorPickerViewController, didSelect color: UIColor) {
-        SileoThemeManager.shared.setTintColor(color)
-    }
 }
 
 @available(iOS 14.0, *)

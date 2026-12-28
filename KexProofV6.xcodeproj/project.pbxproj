@@ -377,10 +377,9 @@
 		S1000000000000000000013F /* SwipeCellKit in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000004 /* SwipeCellKit */; };
 		S10000000000000000000140 /* LNZTreeView in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000005 /* LNZTreeView */; };
 		S10000000000000000000141 /* LNPopupController-Static in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000006 /* LNPopupController-Static */; };
-		S10000000000000000000142 /* Alderis in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000007 /* Alderis */; };
-		S10000000000000000000143 /* Down in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000008 /* Down */; };
-		S10000000000000000000144 /* ZippyJSON in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000009 /* ZippyJSON */; };
-		S10000000000000000000145 /* Onboarding in Frameworks */ = {isa = PBXBuildFile; productRef = S6000000000000000000000A /* Onboarding */; };
+		S10000000000000000000142 /* Down in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000007 /* Down */; };
+		S10000000000000000000143 /* ZippyJSON in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000008 /* ZippyJSON */; };
+		S10000000000000000000144 /* Onboarding in Frameworks */ = {isa = PBXBuildFile; productRef = S60000000000000000000009 /* Onboarding */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -960,10 +959,9 @@
 				S1000000000000000000013F /* SwipeCellKit in Frameworks */,
 				S10000000000000000000140 /* LNZTreeView in Frameworks */,
 				S10000000000000000000141 /* LNPopupController-Static in Frameworks */,
-				S10000000000000000000142 /* Alderis in Frameworks */,
-				S10000000000000000000143 /* Down in Frameworks */,
-				S10000000000000000000144 /* ZippyJSON in Frameworks */,
-				S10000000000000000000145 /* Onboarding in Frameworks */,
+				S10000000000000000000142 /* Down in Frameworks */,
+				S10000000000000000000143 /* ZippyJSON in Frameworks */,
+				S10000000000000000000144 /* Onboarding in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1492,10 +1490,9 @@
 				S60000000000000000000004 /* SwipeCellKit */,
 				S60000000000000000000005 /* LNZTreeView */,
 				S60000000000000000000006 /* LNPopupController-Static */,
-				S60000000000000000000007 /* Alderis */,
-				S60000000000000000000008 /* Down */,
-				S60000000000000000000009 /* ZippyJSON */,
-				S6000000000000000000000A /* Onboarding */,
+				S60000000000000000000007 /* Down */,
+				S60000000000000000000008 /* ZippyJSON */,
+				S60000000000000000000009 /* Onboarding */,
 			);
 			name = KexProofV6;
 			productName = KexProofV6;
@@ -1570,10 +1567,9 @@
 				S50000000000000000000004 /* XCRemoteSwiftPackageReference "SwipeCellKit" */,
 				S50000000000000000000005 /* XCRemoteSwiftPackageReference "LNZTreeView" */,
 				S50000000000000000000006 /* XCRemoteSwiftPackageReference "LNPopupController" */,
-				S50000000000000000000007 /* XCRemoteSwiftPackageReference "Alderis" */,
-				S50000000000000000000008 /* XCRemoteSwiftPackageReference "Down" */,
-				S50000000000000000000009 /* XCRemoteSwiftPackageReference "ZippyJSON" */,
-				S5000000000000000000000A /* XCRemoteSwiftPackageReference "Onboarding" */,
+				S50000000000000000000007 /* XCRemoteSwiftPackageReference "Down" */,
+				S50000000000000000000008 /* XCRemoteSwiftPackageReference "ZippyJSON" */,
+				S50000000000000000000009 /* XCRemoteSwiftPackageReference "Onboarding" */,
 			);
 			targets = (
 				B50000000000000000000001 /* KexProofV6 */,
@@ -2188,15 +2184,7 @@
 				revision = 6cdb4a977b8e0253305cd5009e33028d90631788;
 			};
 		};
-		S50000000000000000000007 /* XCRemoteSwiftPackageReference "Alderis" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/elihwyma/Alderis.git";
-			requirement = {
-				branch = master;
-				kind = branch;
-			};
-		};
-		S50000000000000000000008 /* XCRemoteSwiftPackageReference "Down" */ = {
+		S50000000000000000000007 /* XCRemoteSwiftPackageReference "Down" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/johnxnguyen/Down.git";
 			requirement = {
@@ -2204,7 +2192,7 @@
 				minimumVersion = 0.11.0;
 			};
 		};
-		S50000000000000000000009 /* XCRemoteSwiftPackageReference "ZippyJSON" */ = {
+		S50000000000000000000008 /* XCRemoteSwiftPackageReference "ZippyJSON" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/michaeleisel/ZippyJSON.git";
 			requirement = {
@@ -2212,7 +2200,7 @@
 				minimumVersion = 1.0.0;
 			};
 		};
-		S5000000000000000000000A /* XCRemoteSwiftPackageReference "Onboarding" */ = {
+		S50000000000000000000009 /* XCRemoteSwiftPackageReference "Onboarding" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/elihwyma/Onboarding";
 			requirement = {
@@ -2253,24 +2241,19 @@
 			package = S50000000000000000000006 /* XCRemoteSwiftPackageReference "LNPopupController" */;
 			productName = "LNPopupController-Static";
 		};
-		S60000000000000000000007 /* Alderis */ = {
+		S60000000000000000000007 /* Down */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = S50000000000000000000007 /* XCRemoteSwiftPackageReference "Alderis" */;
-			productName = Alderis;
-		};
-		S60000000000000000000008 /* Down */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = S50000000000000000000008 /* XCRemoteSwiftPackageReference "Down" */;
+			package = S50000000000000000000007 /* XCRemoteSwiftPackageReference "Down" */;
 			productName = Down;
 		};
-		S60000000000000000000009 /* ZippyJSON */ = {
+		S60000000000000000000008 /* ZippyJSON */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = S50000000000000000000009 /* XCRemoteSwiftPackageReference "ZippyJSON" */;
+			package = S50000000000000000000008 /* XCRemoteSwiftPackageReference "ZippyJSON" */;
 			productName = ZippyJSON;
 		};
-		S6000000000000000000000A /* Onboarding */ = {
+		S60000000000000000000009 /* Onboarding */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = S5000000000000000000000A /* XCRemoteSwiftPackageReference "Onboarding" */;
+			package = S50000000000000000000009 /* XCRemoteSwiftPackageReference "Onboarding" */;
 			productName = Onboarding;
 		};
 /* End XCSwiftPackageProductDependency section */
