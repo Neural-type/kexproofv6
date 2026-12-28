@@ -21,8 +21,15 @@ int order(char ch) {
 
 int validate(char *string, int *length) {
     for (int i = 0; i < *length; i++) {
-        char character = string[i];
-        if (!(isdigit(character) || isalpha(character) || strrchr(".-+~:", character))) {
+        unsigned char character = (unsigned char)string[i];
+        if (character == '\0') {
+            continue;
+        }
+        int allowed = isdigit(character) || isalpha(character) ||
+                      character == '.' || character == '-' ||
+                      character == '+' || character == '~' ||
+                      character == ':';
+        if (!allowed) {
             return 1;
         }
     }
@@ -88,13 +95,19 @@ void parseVersion(char *version, int *length, char **error, struct DpkgVersion *
             *error = "epoch cannot be blank";
             return;
         }
-        char epochString[searchIdx];
-        memcpy(epochString, version, searchIdx);
+        char *epochString = malloc((size_t)searchIdx + 1);
+        if (!epochString) {
+            *error = "out of memory";
+            return;
+        }
+        memcpy(epochString, version, (size_t)searchIdx);
+        epochString[searchIdx] = '\0';
         
         *length -= (searchIdx + 1);
         version += (searchIdx + 1);
         
         if (!*length) {
+            free(epochString);
             *error = "nothing after colon in version number";
             return;
         }
@@ -102,7 +115,9 @@ void parseVersion(char *version, int *length, char **error, struct DpkgVersion *
         errno = 0;
         char *ret;
         epochNum = strtol(epochString, &ret, 10);
-        if (strcmp(ret, epochString) == 0) {
+        int badEpoch = (strcmp(ret, epochString) == 0);
+        free(epochString);
+        if (badEpoch) {
             *error = "epoch is not a number";
             return;
         }
@@ -126,10 +141,6 @@ void parseVersion(char *version, int *length, char **error, struct DpkgVersion *
             break;
         }
     }
-    if (found) {
-        version[searchIdx] = 0;
-    }
-    
     char *versionStr = version;
     int versionStrCount = *length;
     
@@ -138,12 +149,13 @@ void parseVersion(char *version, int *length, char **error, struct DpkgVersion *
     
     if (found) {
         versionStrCount = searchIdx + 1;
-        versionStr = malloc(versionStrCount);
-        memcpy(versionStr, version, versionStrCount);
+        versionStr = malloc((size_t)versionStrCount);
+        memcpy(versionStr, version, (size_t)searchIdx);
+        versionStr[searchIdx] = 0;
 
         revisionStrCount = *length - (searchIdx + 1);
-        revisionStr = malloc(revisionStrCount);
-        memcpy(revisionStr, version + searchIdx + 1, revisionStrCount);
+        revisionStr = malloc((size_t)revisionStrCount);
+        memcpy(revisionStr, version + searchIdx + 1, (size_t)revisionStrCount);
     }
 
     if (validate(versionStr, &versionStrCount) || validate(revisionStr, &revisionStrCount)) {
