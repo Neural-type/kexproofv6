@@ -119,6 +119,7 @@ static NSString *KPVCSysctlString(const char *name) {
         self.rootModule,
         self.spawnModule,
         self.sileoModule,
+        [[KPTXMWindowBugModule alloc] init],
         [[KPStage3BoundaryProbeModule alloc] init],
         [[KPStage3PAPTCarrierModule alloc] init],
         [[KPStage3RemoteCallProbeModule alloc] init],
