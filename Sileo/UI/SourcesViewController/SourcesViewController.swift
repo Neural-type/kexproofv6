@@ -244,34 +244,37 @@ final class SourcesViewController: SileoViewController {
         }
     }
     
-    private func killIndicator() {
+    private func beginTabIndicatorIfNeeded() {
+        guard updatingRepoList.isEmpty else { return }
         let item = self.splitViewController?.tabBarItem
         item?.badgeValue = ""
-        let badge = item?.view()?.value(forKey: "_badge") as? UIView ?? UIView()
-        self.refreshControl.endRefreshing()
-        let indicators = badge.subviews.filter { $0 is UIActivityIndicatorView }
-        for indicator in indicators {
-            if let indicator = indicator as? UIActivityIndicatorView {
+        if let badge = KPSileoTabBarBadgeView(item) {
+            let style = UIActivityIndicatorView.Style(rawValue: 5) ?? .medium
+            let indicatorView = UIActivityIndicatorView(style: style)
+            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
+            indicatorView.startAnimating()
+            badge.addSubview(indicatorView)
+        } else {
+            item?.badgeValue = nil
+        }
+    }
+
+    private func killIndicator() {
+        let item = self.splitViewController?.tabBarItem
+        if let badge = KPSileoTabBarBadgeView(item) {
+            let indicators = badge.subviews.compactMap { $0 as? UIActivityIndicatorView }
+            for indicator in indicators {
                 indicator.removeFromSuperview()
                 indicator.stopAnimating()
             }
         }
+        self.refreshControl.endRefreshing()
         item?.badgeValue = nil
     }
     
     func refreshSources(forceUpdate: Bool, forceReload: Bool, isBackground: Bool, useRefreshControl: Bool, useErrorScreen: Bool, completion: ((Bool, NSAttributedString) -> Void)?) {
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-        guard let style = UIActivityIndicatorView.Style(rawValue: 5) else {
-            fatalError("OK iOS...")
-        }
-        let indicatorView = UIActivityIndicatorView(style: style)
-        let badge = item?.view()?.value(forKey: "_badge") as? UIView
-        
         if updatingRepoList.isEmpty {
-            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
-            indicatorView.startAnimating()
-            badge?.addSubview(indicatorView)
+            beginTabIndicatorIfNeeded()
             
             if useRefreshControl {
                 if let tableView = self.tableView, let refreshControl = tableView.refreshControl, !refreshControl.isRefreshing {
@@ -302,20 +305,7 @@ final class SourcesViewController: SileoViewController {
     }
     
     func updateSingleRepo(_ repo: Repo) {
-
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-        
-        if updatingRepoList.isEmpty {
-            let badge = item?.view()?.value(forKey: "_badge") as? UIView
-            guard let style = UIActivityIndicatorView.Style(rawValue: 5) else {
-                fatalError("OK iOS...")
-            }
-            let indicatorView = UIActivityIndicatorView(style: style)
-            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
-            indicatorView.startAnimating()
-            badge?.addSubview(indicatorView)
-        }
+        beginTabIndicatorIfNeeded()
         
         RepoManager.shared.update(force: true, forceReload: true, isBackground: false, repos: [repo], completion: { didFindErrors, errorOutput in
             self.removeFromQueue(repo)
@@ -330,19 +320,7 @@ final class SourcesViewController: SileoViewController {
     }
     
     func updateSpecific(_ repos: [Repo]) {
-        let item = self.splitViewController?.tabBarItem
-        item?.badgeValue = ""
-
-        if updatingRepoList.isEmpty {
-            let badge = item?.view()?.value(forKey: "_badge") as? UIView
-            guard let style = UIActivityIndicatorView.Style(rawValue: 5) else {
-                fatalError("OK iOS...")
-            }
-            let indicatorView = UIActivityIndicatorView(style: style)
-            indicatorView.frame = indicatorView.frame.offsetBy(dx: 2, dy: 2)
-            indicatorView.startAnimating()
-            badge?.addSubview(indicatorView)
-        }
+        beginTabIndicatorIfNeeded()
         
         for repo in repos {
             addToQueue(repo)

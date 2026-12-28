@@ -450,6 +450,7 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
 
     NSString *verdict = @"SILEO_STAGE_ABORT";
     NSString *summary = @"Aborted";
+    BOOL needEmbeddedLaunch = NO;
 
     @try {
         uint64_t roStart = 0, roEnd = 0;
@@ -839,24 +840,13 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
 
                         BOOL sileoRanClean = (sileoRes.called && sileoRes.spawnRet == 0 &&
                                               (sileoRes.stillRunning || (sileoRes.haveWait && WIFEXITED(sileoRes.waitStatus))));
-                        BOOL embeddedLaunched = NO;
-                        if (!launched && !sileoRanClean && sileoXOK == 0) {
-                            embeddedLaunched = [KPSileoLauncher launchFromWindow:nil];
-                            [report appendFormat:@"Embedded signed Sileo UI launcher: ok=%d (KexProofV6 CMS-signed TabBarController)\n",
-                             embeddedLaunched];
-                        }
-
                         if (launched || sileoRanClean) {
                             verdict = @"SILEO_LAUNCHED";
                             summary = launched ? @"Sileo registered & opened" : @"Sileo binary executed (pid valid)";
-                        } else if (embeddedLaunched) {
-                            verdict = @"SILEO_LAUNCHED";
-                            summary = @"Embedded Sileo launched (/var/jb exec blocked by TXM)";
                         } else if (sileoXOK == 0) {
+                            needEmbeddedLaunch = YES;
                             verdict = @"SILEO_STAGED_TXM_BLOCKED";
                             summary = [NSString stringWithFormat:@"/var/jb/Applications/Sileo.app staged; exec blocked (%s)", slDesc];
-                            [report appendString:@"\nNEXT GATE: On 24A446, TXM EL2 (txm_4750c / txm_47dcc) rejects non-TrustCache "
-                             "Mach-O binaries with tidOff==0 or without a valid CMS/profile signature chain (EBADEXEC=85).\n"];
                         } else {
                             verdict = @"SILEO_STAGE_INCOMPLETE";
                             summary = [NSString stringWithFormat:@"Stage failed (prebootW=%d cp=%d sym=%d)", prebootW, cp1Ret, syRet];
@@ -878,6 +868,19 @@ static void KSFormatWaitSummary(const KPRSpawnResult *sr, char *buf, size_t sz) 
     } @finally {
         [NSFileManager.defaultManager removeItemAtPath:stageDir error:nil];
         KPS3EndBulkSession(bulkActive, report);
+    }
+
+    if (needEmbeddedLaunch) {
+        BOOL embeddedLaunched = [KPSileoLauncher launchFromWindow:nil];
+        [report appendFormat:@"Embedded signed Sileo UI launcher: ok=%d (KexProofV6 CMS-signed TabBarController)\n",
+         embeddedLaunched];
+        if (embeddedLaunched) {
+            verdict = @"SILEO_LAUNCHED";
+            summary = @"Embedded Sileo launched (/var/jb exec blocked by TXM)";
+        } else {
+            [report appendString:@"\nNEXT GATE: On 24A446, TXM EL2 (txm_4750c / txm_47dcc) rejects non-TrustCache "
+             "Mach-O binaries with tidOff==0 or without a valid CMS/profile signature chain (EBADEXEC=85).\n"];
+        }
     }
 
     self.lastRunPassed = [verdict isEqualToString:@"SILEO_LAUNCHED"];

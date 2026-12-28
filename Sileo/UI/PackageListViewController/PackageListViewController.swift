@@ -67,7 +67,9 @@ class PackageListViewController: SileoViewController, UIGestureRecognizerDelegat
     
     @objc func updateSileoColors() {
         self.statusBarStyle = .default
-        if let textField = searchController?.searchBar.value(forKey: "searchField") as? UITextField {
+        if #available(iOS 13, *) {
+            searchController?.searchBar.searchTextField.textColor = .sileoLabel
+        } else if let textField = searchController?.searchBar.value(forKey: "searchField") as? UITextField {
             textField.textColor = .sileoLabel
         }
     }
