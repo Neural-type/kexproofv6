@@ -1643,7 +1643,7 @@ BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
 
             uint64_t spArgs[6] = { pidOutAddr, pathAddr, faAddr, 0, argvAddr, envpAddr };
             uint64_t spRaw = 0;
-            outResult->called = KPRSessionCall(s, spawnFn, spArgs, 6, NULL, 0, 8000, &spRaw, report, "sp.posix_spawn");
+            outResult->called = KPRSessionCall(s, spawnFn, spArgs, 6, NULL, 0, 20000, &spRaw, report, "sp.posix_spawn");
             if (outResult->called) {
                 outResult->spawnRet = KPRRetInt32(spRaw);
             }
