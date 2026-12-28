@@ -67,6 +67,19 @@ jobs:
           assert cputype == 0x0100000C, hex(cputype)
           assert (subtype & 0x00FFFFFF) == 2, hex(subtype)
           EOF
+          SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          HELPER_PATH="$APP_PATH/kphelper"
+          xcrun --sdk iphoneos clang -arch arm64e -isysroot "$SDK_PATH" -miphoneos-version-min=27.0 -Wall -Wextra Tools/kphelper.c -o "$HELPER_PATH"
+          chmod 755 "$HELPER_PATH"
+          file "$HELPER_PATH"
+          python3 - "$HELPER_PATH" <<'PYEOF'
+          import struct, sys
+          with open(sys.argv[1], "rb") as fh:
+              magic, cputype, subtype = struct.unpack("<III", fh.read(12))
+          assert magic == 0xFEEDFACF, hex(magic)
+          assert cputype == 0x0100000C, hex(cputype)
+          assert (subtype & 0x00FFFFFF) == 2, hex(subtype)
+          PYEOF
           mkdir -p build/Payload dist
           cp -R "$APP_PATH" build/Payload/
           (cd build && zip -qry ../dist/KexProofV6-arm64e.ipa Payload)

@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+HELPER_SRC = ROOT / "Tools" / "kphelper.c"
 RESOURCES = ROOT / "Resources"
 KRW = ROOT / "Sources" / "KRW"
 MODULES = ROOT / "Sources" / "Modules"
@@ -66,6 +67,9 @@ def main() -> None:
     assert "KPRootRemoteCallModule" in vc
     assert "KPTerminusKRWModule" in vc
     assert "KPGoalPipelineView" in vc
+    assert HELPER_SRC.is_file(), "Missing Tools/kphelper.c"
+    wf_text = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+    assert "Tools/kphelper.c" in wf_text, "kphelper build missing in workflow"
     print("PASS")
 
 
