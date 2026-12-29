@@ -145,6 +145,8 @@ typedef struct {
     BOOL reusable;
 } KPRThreadCandidate;
 
+static BOOL KPRClearInMachException(uint64_t thread, int tries);
+
 static void KPRLogLine(NSString *line) {
     [KPLog.shared appendFormat:@"[root] %@", line];
 }
