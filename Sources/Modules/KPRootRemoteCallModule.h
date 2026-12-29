@@ -126,4 +126,5 @@ BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
                                     void (^ _Nullable preSpawn)(void),
                                     void (^ _Nullable postSpawn)(void),
                                     KPRSpawnResult *outResult,
-                                    NSMutableString *report);
+                                    NSMutableString *report,
+                                    int launchType);

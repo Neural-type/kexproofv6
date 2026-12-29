@@ -1925,7 +1925,7 @@ BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
     return KPRLaunchdSpawnAndCaptureHooks(s, fnAdjust, workBase, pathAddr,
                                           extraArgs, nExtraArgs, scratchDir, tag,
                                           maxWaitMs, killIfStillRunning,
-                                          nil, nil, outResult, report);
+                                          nil, nil, outResult, report, 0);
 }
 
 BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
@@ -1936,7 +1936,8 @@ BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
                                     void (^ _Nullable preSpawn)(void),
                                     void (^ _Nullable postSpawn)(void),
                                     KPRSpawnResult *outResult,
-                                    NSMutableString *report) {
+                                    NSMutableString *report,
+                                    int launchType) {
     if (!outResult) return NO;
     *outResult = (KPRSpawnResult){0};
     outResult->spawnRet = -999;
@@ -2023,6 +2024,8 @@ BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
         }
 
         BOOL faInited = NO;
+        uint64_t attrVarAddr = 0;
+        BOOL attrInited = NO;
         @try {
             uint64_t ia[1] = { faAddr };
             uint64_t ir = 0;
@@ -2044,7 +2047,32 @@ BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
                 return NO;
             }
 
-            uint64_t spArgs[6] = { pidOutAddr, pathAddr, faAddr, 0, argvAddr, envpAddr };
+            if (launchType > 0) {
+                uint64_t attrInitFn = KPRTargetFn(KPRFnAddr("posix_spawnattr_init"), fnAdjust);
+                uint64_t setLtFn = KPRTargetFn(KPRFnAddr("posix_spawnattr_set_launch_type_np"), fnAdjust);
+                if (attrInitFn && setLtFn) {
+                    uint64_t aaddr = workBase + 0x1000;
+                    uint64_t zr = 0, zargs[3] = { aaddr, 0, 0x40 };
+                    if (KPRSessionCall(s, memsetFn, zargs, 3, NULL, 0, 6000, &zr, report, "sp.attr_zero")) {
+                        uint64_t iargs[1] = { aaddr }, ir = 0;
+                        BOOL iok = KPRSessionCall(s, attrInitFn, iargs, 1, NULL, 0, 6000, &ir, report, "sp.attr_init");
+                        if (iok && KPRRetInt32(ir) == 0) {
+                            attrVarAddr = aaddr;
+                            attrInited = YES;
+                            uint64_t ltargs[2] = { aaddr, (uint64_t)(uint32_t)launchType }, ltr = 0;
+                            BOOL lok = KPRSessionCall(s, setLtFn, ltargs, 2, NULL, 0, 6000, &ltr, report, "sp.set_launch_type");
+                            [report appendFormat:@"[launchType] set_launch_type_np callOk=%d ret=%d attrVar=0x%llx fn=0x%llx\n",
+                                lok, KPRRetInt32(ltr), (unsigned long long)attrVarAddr, (unsigned long long)setLtFn];
+                        } else {
+                            [report appendFormat:@"[launchType] posix_spawnattr_init failed iok=%d ir=0x%llx\n", iok, (unsigned long long)ir];
+                        }
+                    }
+                } else {
+                    [report appendFormat:@"[launchType] missing attr fns init=0x%llx setLt=0x%llx\n",
+                     (unsigned long long)attrInitFn, (unsigned long long)setLtFn];
+                }
+            }
+            uint64_t spArgs[6] = { pidOutAddr, pathAddr, faAddr, attrVarAddr, argvAddr, envpAddr };
             uint64_t spRaw = 0;
             if (preSpawn) preSpawn();
             outResult->called = KPRSessionCall(s, spawnFn, spArgs, 6, NULL, 0, 20000, &spRaw, report, "sp.posix_spawn");
@@ -2057,6 +2085,14 @@ BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
                 uint64_t faDa[1] = { faAddr };
                 uint64_t faDr = 0;
                 KPRSessionCall(s, faDestFn, faDa, 1, NULL, 0, 6000, &faDr, report, "sp.fa_destroy");
+            }
+            if (attrInited && attrVarAddr) {
+                uint64_t attrDestroyFn = KPRTargetFn(KPRFnAddr("posix_spawnattr_destroy"), fnAdjust);
+                if (attrDestroyFn) {
+                    uint64_t da[1] = { attrVarAddr };
+                    uint64_t dr = 0;
+                    KPRSessionCall(s, attrDestroyFn, da, 1, NULL, 0, 6000, &dr, report, "sp.attr_destroy");
+                }
             }
             uint64_t ca[1] = { (uint64_t)outFd };
             uint64_t cr = 0;
