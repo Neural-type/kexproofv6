@@ -65,6 +65,8 @@ static BOOL KPOpenLiveLog(void) {
 
 @interface KPLog () {
     NSMutableString *_transcript;
+    NSMutableString *_pendingNotify;
+    BOOL _notifyScheduled;
     dispatch_queue_t _queue;
 }
 @end
@@ -84,6 +86,8 @@ static BOOL KPOpenLiveLog(void) {
     self = [super init];
     if (self) {
         _transcript = [NSMutableString string];
+        _pendingNotify = [NSMutableString string];
+        _notifyScheduled = NO;
         _queue = dispatch_queue_create("com.stealth.kexproofv6.log", DISPATCH_QUEUE_SERIAL);
     }
     return self;
@@ -111,12 +115,30 @@ static BOOL KPOpenLiveLog(void) {
         if (_transcript.length > 524288) {
             [_transcript deleteCharactersInRange:NSMakeRange(0, _transcript.length - 393216)];
         }
-        void (^handler)(NSString *) = self.onAppend;
-        if (handler) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                handler(line);
-            });
+        if (self.onAppend) {
+            [_pendingNotify appendString:line];
+            if (_pendingNotify.length > 131072) {
+                [_pendingNotify deleteCharactersInRange:NSMakeRange(0, _pendingNotify.length - 65536)];
+            }
+            [self _scheduleNotifyFlushOnQueue];
         }
+    });
+}
+
+// Called only on _queue. Keeps at most one batch in flight on the main queue so bursts
+// coalesce instead of flooding dispatch_get_main_queue with one block per line.
+- (void)_scheduleNotifyFlushOnQueue {
+    if (_notifyScheduled || !_pendingNotify.length || !self.onAppend) return;
+    NSString *batch = [_pendingNotify copy];
+    [_pendingNotify setString:@""];
+    _notifyScheduled = YES;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        void (^handler)(NSString *) = self.onAppend;
+        if (handler && batch.length) handler(batch);
+        dispatch_async(self->_queue, ^{
+            self->_notifyScheduled = NO;
+            [self _scheduleNotifyFlushOnQueue];
+        });
     });
 }
 

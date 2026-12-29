@@ -106,6 +106,8 @@ typedef struct {
     BOOL retired;
     BOOL exitOnException;
     uint64_t exitFn;
+    BOOL stopServer;
+    uint32_t exitReplyCount;
     BOOL hasDeferredRestore;
     KPRThreadState64 deferredOriginal;
     uint64_t deferredDeadlineNs;
@@ -382,15 +384,40 @@ static void KPRSlotRetire(mach_port_t port) {
     pthread_mutex_unlock(&slot->lock);
 }
 
+static void KPRSlotHardStop(mach_port_t port) {
+    if (!port) return;
+    KPRPortSlot *slot = KPRFindOrAllocSlot(port);
+    if (!slot) return;
+    pthread_mutex_lock(&slot->lock);
+    slot->stopServer = YES;
+    slot->retired = YES;
+    slot->paused = YES;
+    slot->parked = YES;
+    slot->serverRunning = NO;
+    slot->exitOnException = NO;
+    slot->exitFn = 0;
+    slot->hasDeferredRestore = NO;
+    pthread_cond_broadcast(&slot->cond);
+    pthread_mutex_unlock(&slot->lock);
+}
+
 static void *KPRSlotServerMain(void *arg) {
     KPRPortSlot *slot = (KPRPortSlot *)arg;
     if (!slot || !slot->port) return NULL;
     for (;;) {
         pthread_mutex_lock(&slot->lock);
-        while (slot->paused) {
+        while (slot->paused && !slot->stopServer) {
             slot->parked = YES;
             pthread_cond_broadcast(&slot->cond);
             pthread_cond_wait(&slot->cond, &slot->lock);
+        }
+        if (slot->stopServer) {
+            slot->serverRunning = NO;
+            slot->parked = YES;
+            slot->exitOnException = NO;
+            pthread_cond_broadcast(&slot->cond);
+            pthread_mutex_unlock(&slot->lock);
+            return NULL;
         }
         slot->parked = NO;
         BOOL wantRestore = slot->hasDeferredRestore;
@@ -399,6 +426,7 @@ static void *KPRSlotServerMain(void *arg) {
         BOOL exitOnExc = slot->exitOnException;
         uint64_t exitFn = slot->exitFn;
         uint64_t slotThread = slot->thread;
+        uint32_t exitCount = slot->exitReplyCount;
         pthread_mutex_unlock(&slot->lock);
 
         KPRExcMsg exc;
@@ -415,7 +443,13 @@ static void *KPRSlotServerMain(void *arg) {
                 KPRLogLine([NSString stringWithFormat:
                     @"deferred restore replied original state on port=0x%x", slot->port]);
             } else if (exitOnExc && exitFn && slotThread) {
-                if (KPRClearInMachException(slotThread, 3)) {
+                if (exitCount >= 4) {
+                    KPRLogLine(@"kp_slot_server_retired_park: exit attempt cap reached, worker left suspended");
+                    KPRSlotHardStop(slot->port);
+                    return NULL;
+                }
+                slot->exitReplyCount = exitCount + 1;
+                if (KPRClearInMachException(slotThread, 1)) {
                     KPRThreadState64 exitSt = exc.threadState;
                     exitSt.__x[0] = 0;
                     exitSt.__pc = exitFn;
@@ -423,7 +457,9 @@ static void *KPRSlotServerMain(void *arg) {
                     exitSt.__flags = 0x1;
                     KPRSendReply(&exc, &exitSt, 0);
                 } else {
-                    KPRDeallocPort(exc.Head.msgh_remote_port);
+                    KPRLogLine(@"kp_slot_server_exit_park: clear exception flag failed, worker left suspended");
+                    KPRSlotHardStop(slot->port);
+                    return NULL;
                 }
             } else {
                 KPRSendReply(&exc, NULL, (uint32_t)KERN_FAILURE);
@@ -444,6 +480,10 @@ static void KPRStartPortServerOnce(mach_port_t port, BOOL deferred,
     KPRPortSlot *slot = KPRFindOrAllocSlot(port);
     if (!slot) return;
     pthread_mutex_lock(&slot->lock);
+    if (slot->stopServer) {
+        pthread_mutex_unlock(&slot->lock);
+        return;
+    }
     if (deferred && original) {
         slot->hasDeferredRestore = YES;
         slot->deferredOriginal = *original;
@@ -1642,8 +1682,6 @@ BOOL KPRLaunchdWorkerSessionStart(KPRSession *ws, uint64_t launchdTask,
                 est.__lr = kKPRFakeLR;
                 est.__flags = 0x1;
                 KPRSendReply(&bootExc, &est, 0);
-            } else {
-                KPRDeallocPort(bootExc.Head.msgh_remote_port);
             }
             if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_BOOTEXC_UNEXPECTED";
             if (outSummary) *outSummary = @"unexpected worker boot exception";
@@ -1659,8 +1697,6 @@ BOOL KPRLaunchdWorkerSessionStart(KPRSession *ws, uint64_t launchdTask,
                 est.__lr = kKPRFakeLR;
                 est.__flags = 0x1;
                 KPRSendReply(&bootExc, &est, 0);
-            } else {
-                KPRDeallocPort(bootExc.Head.msgh_remote_port);
             }
             if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_JOP_FAIL";
             if (outSummary) *outSummary = @"worker post-boot jop-disable failed";
@@ -1697,8 +1733,7 @@ BOOL KPRLaunchdWorkerSessionStart(KPRSession *ws, uint64_t launchdTask,
             KPRSessionStop(&boot, report, bootTag.UTF8String);
         }
         if (!ready && workerExPort) {
-            KPRSlotRetire(workerExPort);
-            KPRStartPortServerOnce(workerExPort, NO, NULL, 0);
+            KPRSlotHardStop(workerExPort);
         }
     }
 }
@@ -1722,14 +1757,13 @@ BOOL KPRLaunchdWorkerSessionStop(KPRSession *ws, int64_t fnAdjust,
             st.__lr = kKPRFakeLR;
             st.__flags = 0x1;
             cleanExit = KPRSendReply(&ws->pending, &st, 0);
-        } else {
-            KPRDeallocPort(ws->pending.Head.msgh_remote_port);
         }
+        // If exit reply not sent, keep reply send-once right open so worker stays suspended
+        // instead of turning a failed exception reply into a fatal signal for launchd.
         ws->havePending = NO;
     }
-    KPRSlotRetire(ws->exPort);
-    KPRSessionAttachServerOnce(ws, NO, 0);
-    [report appendFormat:@"  [%s] worker stopped cleanExit=%d\n", tag ? tag : "wrk", cleanExit];
+    KPRSlotHardStop(ws->exPort);
+    [report appendFormat:@"  [%s] worker stopped cleanExit=%d slotRetired=1\n", tag ? tag : "wrk", cleanExit];
     return cleanExit;
 }
 
