@@ -3208,7 +3208,7 @@ static void KPXT_RunSuspendedSpawnInLd(KPRSession *ls, int64_t fnAdjust, uint64_
 
 static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
     NSMutableString *report = [[NSMutableString alloc] init];
-    KPXT4SetDurableStage(@"v719_oslog_decode_begin");
+    KPXT4SetDurableStage(@"v720_oslog_decode_begin");
 
     void *hOS = dlopen("/System/Library/Frameworks/OSLog.framework/OSLog", RTLD_NOW | RTLD_GLOBAL);
     void *hLS = dlopen("/System/Library/PrivateFrameworks/LoggingSupport.framework/LoggingSupport", RTLD_NOW | RTLD_GLOBAL);
@@ -3313,7 +3313,7 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
     KPXT4Out(report, @"OSCA reader usedOfficial=%d officialRawLines=%lu officialRootExists=%d totalLines=%lu marker=%s",
              usedOfficialStore ? 1 : 0, (unsigned long)officialLineCount,
              [NSFileManager.defaultManager fileExistsAtPath:officialRoot] ? 1 : 0,
-             (unsigned long)allPredLines.count, "txm719-osc-snapshot");
+             (unsigned long)allPredLines.count, "txm720-osc-snapshot");
 
     (void)evStoreCls; (void)evStreamCls; (void)sysEnumCls;
 
@@ -3325,9 +3325,9 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
     NSString *outPath = [docsDir stringByAppendingPathComponent:@"txm712_oslog_amfi.txt"];
     BOOL savedM = [allMatchStr writeToFile:outPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
 
-    KPXT4Out(report, @"=== OSLogStore v7.19 summary predLines=%lu matches=%lu totalSavedLines=%lu scannedTotal=%lu elapsed=%.1fs saved=%d marker=%s ===",
+    KPXT4Out(report, @"=== OSLogStore v7.20 summary predLines=%lu matches=%lu totalSavedLines=%lu scannedTotal=%lu elapsed=%.1fs saved=%d marker=%s ===",
              (unsigned long)predL.count, (unsigned long)matches.count, (unsigned long)combinedSave.count, (unsigned long)totalScanned,
-             CFAbsoluteTimeGetCurrent() - tStart, savedM, "v719_oslog_saved");
+             CFAbsoluteTimeGetCurrent() - tStart, savedM, "v720_oslog_saved");
     if (predL.count) {
         NSUInteger lim = MIN(predL.count, (NSUInteger)1500);
         NSMutableString *ms = [NSMutableString string];
@@ -3338,7 +3338,7 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
         NSString *tailJ = joined.length > 20000 ? [joined substringFromIndex:joined.length - 20000] : joined;
         KPXT4Out(report, @"=== AMFI fallback matches (tail) ===\n%@", tailJ);
     } else {
-        KPXT4Out(report, @"v7.19 produced 0 AMFI/TXM lines — see subCounts/notes below");
+        KPXT4Out(report, @"v7.20 produced 0 AMFI/TXM lines — see subCounts/notes below");
     }
     if (gKPTSubCounts.count) {
         NSArray *keys = [gKPTSubCounts keysSortedByValueUsingComparator:^NSComparisonResult(NSNumber *a, NSNumber *b) { return [b compare:a]; }];
@@ -3375,22 +3375,22 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
     self = [super init];
     if (self) {
         _identifier = @"root.txm.window_l4_oob";
-        _title = @"TXM ECDSA Window L<4 v7.19";
+        _title = @"TXM ECDSA Window L<4 v7.20";
         _subtitle = @"24A446 rootfs trustcache-carrier CMS matrix (no access gate) + console_ring AMFI capture.";
         _icon = @"exclamationmark.shield.fill";
         _section = KPTestSectionRoot;
         _excludedFromRunAll = YES;
         _lastRunPassed = NO;
-        _statusSummary = @"Not run (v7.19 official logd snapshot archive)";
+        _statusSummary = @"Not run (v7.20 official logd snapshot archive)";
     }
     return self;
 }
 
 - (NSString *)runReport {
     self.lastRunPassed = NO;
-    self.statusSummary = @"Running v7.19";
+    self.statusSummary = @"Running v7.20";
     NSMutableString *report = [NSMutableString string];
-    [report setString:[NSString stringWithFormat:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v7.19 marker=%s ===\n", "txm6-v18"]];
+    [report setString:[NSString stringWithFormat:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v7.20 marker=%s ===\n", "txm6-v18"]];
 
     NSString *docsDir = KPXT4DocumentsDir();
     NSString *stagePath = [docsDir stringByAppendingPathComponent:@"txm_bug_stage.txt"];
@@ -3764,12 +3764,6 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
             KPXT6FlushBuf(ioRep);
 
             NSMutableArray<NSDictionary *> *cRuns = [NSMutableArray array];
-            NSData *certC0 = KPXTBlob(kXT_CERT_C0, sizeof(kXT_CERT_C0));
-            NSData *certMTrig = KPXTBlob(kXT_CERT_M_TRIG, sizeof(kXT_CERT_M_TRIG));
-            NSData *certMSafe = KPXTBlob(kXT_CERT_M_SAFE, sizeof(kXT_CERT_M_SAFE));
-            NSData *certIRoot = KPXTBlob(kXT_CERT_I, sizeof(kXT_CERT_I));
-            NSData *certSTrig = KPXTBlob(kXT_CERT_S_TRIG, sizeof(kXT_CERT_S_TRIG));
-
             NSString *stageCarrier = [docsDir stringByAppendingPathComponent:@"txm72_carrier_copy.bin"];
             NSData *adhocTcBin = nil;
             if (ls.havePending) {
@@ -3783,15 +3777,35 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
                 unlink(stageCarrier.fileSystemRepresentation);
                 if (ad.length >= 4096 && ad.length <= 300000) adhocTcBin = ad;
             }
+
+            uint32_t mDataOff = 0, mDataSize = 0, mLcOff = 0;
+            NSData *mSB = nil, *mCSBlobCMS = nil;
+            if (adhocTcBin && KPXT6LocateMachoCS(adhocTcBin, &mDataOff, &mDataSize, &mLcOff)) {
+                mSB = [adhocTcBin subdataWithRange:NSMakeRange(mDataOff, mDataSize)];
+                NSArray<NSNumber *> *mTypes = nil;
+                NSArray<NSData *> *mBlobs = nil;
+                if (mSB && KPXT6ParseSuperblob(mSB, &mTypes, &mBlobs)) {
+                    for (NSUInteger i = 0; i < mTypes.count; i++) {
+                        if ([mTypes[i] unsignedIntValue] == 0x10000 && mBlobs[i].length > 8) {
+                            mCSBlobCMS = [mBlobs[i] subdataWithRange:NSMakeRange(8, mBlobs[i].length - 8)];
+                        }
+                    }
+                }
+            }
+            KPXT4Out(report, @"mount carrier machoLen=%lu mDataSize=%u mSBlen=%lu mCSBlobCMSlen=%lu",
+                     (unsigned long)adhocTcBin.length, mDataSize, (unsigned long)mSB.length, (unsigned long)mCSBlobCMS.length);
+
+            NSData *certC0 = KPXTBlob(kXT_CERT_C0, sizeof(kXT_CERT_C0));
+            NSData *certMTrig = KPXTBlob(kXT_CERT_M_TRIG, sizeof(kXT_CERT_M_TRIG));
+            NSData *certMSafe = KPXTBlob(kXT_CERT_M_SAFE, sizeof(kXT_CERT_M_SAFE));
+            NSData *certIRoot = KPXTBlob(kXT_CERT_I, sizeof(kXT_CERT_I));
+            NSData *certSTrig = KPXTBlob(kXT_CERT_S_TRIG, sizeof(kXT_CERT_S_TRIG));
+
             if (adhocTcBin) {
                 [cRuns addObject:@{@"label": @"tc-mount-lt0", @"kind": @"LCTL", @"trigger": @NO, @"execData": adhocTcBin, @"prov": origCMS, @"launchType": @0}];
                 [cRuns addObject:@{@"label": @"tc-mount-lt1", @"kind": @"LCTL", @"trigger": @NO, @"execData": adhocTcBin, @"prov": origCMS, @"launchType": @1}];
                 [cRuns addObject:@{@"label": @"tc-mount-lt3", @"kind": @"LCTL", @"trigger": @NO, @"execData": adhocTcBin, @"prov": origCMS, @"launchType": @3}];
             }
-            [cRuns addObject:@{@"label": @"app-orig-lt0", @"kind": @"LCTL", @"trigger": @NO, @"execData": srcMacho, @"prov": origCMS, @"launchType": @0, @"useHelper": @YES}];
-            [cRuns addObject:@{@"label": @"app-orig-lt1", @"kind": @"LCTL", @"trigger": @NO, @"execData": srcMacho, @"prov": origCMS, @"launchType": @1, @"useHelper": @YES}];
-            [cRuns addObject:@{@"label": @"app-orig-lt2", @"kind": @"LCTL", @"trigger": @NO, @"execData": srcMacho, @"prov": origCMS, @"launchType": @2, @"useHelper": @YES}];
-            [cRuns addObject:@{@"label": @"app-orig-lt3", @"kind": @"LCTL", @"trigger": @NO, @"execData": srcMacho, @"prov": origCMS, @"launchType": @3, @"useHelper": @YES}];
 
             NSArray *csSpecDicts = @[
                 @{@"label": @"cs-Ssafe-si-ctrl", @"leaf": cSafe, @"mids": @[]},
@@ -3799,35 +3813,39 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
                 @{@"label": @"cs-C0-MSafe-I-si", @"leaf": certC0, @"mids": @[certMSafe, certIRoot]},
                 @{@"label": @"cs-C0-MTrig-I-si", @"leaf": certC0, @"mids": @[certMTrig, certIRoot]},
             ];
-            for (NSDictionary *cd in csSpecDicts) {
-                NSData *cms = KPXT6BuildECSignerCMSMode(origCSBlobCMS, cd[@"leaf"], cd[@"mids"], NO, 0, origCDBlob, NO, 1, NO, NO);
-                NSUInteger wrapLen = 0;
-                NSData *m = cms ? KPXT6MachoWithCSBlob(srcMacho, origSB, csDataOff, csDataSize, cms, &wrapLen) : nil;
-                KPXT4Out(report, @"[v717 build] %@ cmsLen=%lu wrapLen=%lu builtMacho=%d", cd[@"label"], (unsigned long)cms.length, (unsigned long)wrapLen, m != nil);
-                if (m) {
-                    [cRuns addObject:@{@"label": cd[@"label"], @"kind": @"CS816", @"trigger": @NO, @"execData": m, @"prov": origCMS, @"launchType": @-1}];
+            if (adhocTcBin && mCSBlobCMS.length && mSB.length) {
+                for (NSDictionary *cd in csSpecDicts) {
+                    NSData *cms = KPXT6BuildECSignerCMSMode(mCSBlobCMS, cd[@"leaf"], cd[@"mids"], NO, 0, mCSBlobCMS, NO, 1, NO, NO);
+                    NSUInteger wrapLen = 0;
+                    NSData *m = cms ? KPXT6MachoWithCSBlob(adhocTcBin, mSB, mDataOff, mDataSize, cms, &wrapLen) : nil;
+                    KPXT4Out(report, @"[v720 build] %@ cmsLen=%lu wrapLen=%lu builtMacho=%d", cd[@"label"], (unsigned long)cms.length, (unsigned long)wrapLen, m != nil);
+                    if (m) {
+                        [cRuns addObject:@{@"label": cd[@"label"], @"kind": @"CS820", @"trigger": @NO, @"execData": m, @"prov": origCMS, @"launchType": @0}];
+                    }
                 }
             }
 
-            NSArray *profSpecDicts = @[
-                @{@"label": @"prof-Ssafe-si", @"leaf": cSafe, @"mids": @[]},
-                @{@"label": @"prof-Strig-si", @"leaf": certSTrig, @"mids": @[]},
-                @{@"label": @"prof-C0-MSafe-I-si", @"leaf": certC0, @"mids": @[certMSafe, certIRoot]},
-                @{@"label": @"prof-C0-MTrig-I-si", @"leaf": certC0, @"mids": @[certMTrig, certIRoot]},
-            ];
-            [cRuns addObject:@{@"label": @"prof-orig-ctl", @"kind": @"PROFCTL", @"trigger": @NO, @"execData": srcMacho, @"prov": origCMS, @"launchType": @-1}];
-            for (NSDictionary *pd in profSpecDicts) {
-                NSData *pcms = KPXT6BuildECSignerCMSMode(origCMS, pd[@"leaf"], pd[@"mids"], NO, 0, profEContent, NO, 1, NO, NO);
-                KPXT4Out(report, @"[v717 profbuild] %@ pcmsLen=%lu", pd[@"label"], (unsigned long)pcms.length);
-                if (pcms) {
-                    [cRuns addObject:@{@"label": pd[@"label"], @"kind": @"PROF816", @"trigger": @YES, @"execData": srcMacho, @"prov": pcms, @"launchType": @-1}];
+            if (adhocTcBin) {
+                [cRuns addObject:@{@"label": @"prof-orig-ctl", @"kind": @"PROFCTL", @"trigger": @NO, @"execData": adhocTcBin, @"prov": origCMS, @"launchType": @0}];
+                NSArray *profSpecDicts = @[
+                    @{@"label": @"prof-Ssafe-si", @"leaf": cSafe, @"mids": @[]},
+                    @{@"label": @"prof-Strig-si", @"leaf": certSTrig, @"mids": @[]},
+                    @{@"label": @"prof-C0-MSafe-I-si", @"leaf": certC0, @"mids": @[certMSafe, certIRoot]},
+                    @{@"label": @"prof-C0-MTrig-I-si", @"leaf": certC0, @"mids": @[certMTrig, certIRoot]},
+                ];
+                for (NSDictionary *pd in profSpecDicts) {
+                    NSData *pcms = KPXT6BuildECSignerCMSMode(origCMS, pd[@"leaf"], pd[@"mids"], NO, 0, profEContent, NO, 1, NO, NO);
+                    KPXT4Out(report, @"[v720 profbuild] %@ pcmsLen=%lu", pd[@"label"], (unsigned long)pcms.length);
+                    if (pcms) {
+                        [cRuns addObject:@{@"label": pd[@"label"], @"kind": @"PROF820", @"trigger": @YES, @"execData": adhocTcBin, @"prov": pcms, @"launchType": @0}];
+                    }
                 }
             }
 
             int bestLT = 0;
             BOOL bestLTFixed = NO;
-            NSString *carrierInfo = [NSMutableString stringWithString:@"V719_LT_CONTROLS_PLUS_CHAIN_AND_PROF"];
-            KPXT4Out(report, @"MATRIX MODE: %@ (%lu runs) launchType param set_launch_type_np + KPRSessionCall", carrierInfo, (unsigned long)cRuns.count);
+            NSString *carrierInfo = [NSMutableString stringWithString:@"V720_MOUNT_SUSP_CARRIER_ONLY"];
+            KPXT4Out(report, @"MATRIX MODE: %@ (%lu runs) all on /sbin/mount START_SUSPENDED, no srcMacho exec", carrierInfo, (unsigned long)cRuns.count);
 
             gKPTMatrixStartDate = [NSDate dateWithTimeIntervalSinceNow:-2.0];
             NSString *stageExecLocal = [docsDir stringByAppendingPathComponent:@"txm72_stage_exec.bin"];
@@ -3975,7 +3993,7 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
             }
 
             gKPTMatrixEndDate = [NSDate dateWithTimeIntervalSinceNow:1.0];
-            NSString *verdict = (!ldBroken && cDone == cRuns.count) ? @"V719_MATRIX_COMPLETE_NO_REBOOT" : @"V719_MATRIX_STOPPED_OR_BROKEN";
+            NSString *verdict = (!ldBroken && cDone == cRuns.count) ? @"V720_MATRIX_COMPLETE_NO_REBOOT" : @"V720_MATRIX_STOPPED_OR_BROKEN";
             self.lastRunPassed = (!ldBroken && cDone == cRuns.count);
             KPXT4Out(report, @"Summary: runs=%lu done=%lu spawnOK=%lu trig=%lu skip=%lu broken=%d", (unsigned long)cRuns.count, (unsigned long)cDone, (unsigned long)cSpawnOK, (unsigned long)cTrig, (unsigned long)cSkip, ldBroken);
             KPXT4Out(report, @"VERDICT: %@", verdict);
@@ -3983,10 +4001,10 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
                                   (unsigned long)cDone, (unsigned long)cRuns.count, (unsigned long)cSpawnOK, (unsigned long)cTrig, (unsigned long)cSkip, ldBroken];
             [KPLog.shared clearBreadcrumb];
             KPXT4Out(report, @"matrix done before session stop; console_ring drained after session+bulk teardown");
-            KPXT4SetDurableStage([NSString stringWithFormat:@"v719_module_completed verdict=%@", verdict]);
+            KPXT4SetDurableStage([NSString stringWithFormat:@"v720_module_completed verdict=%@", verdict]);
 
             // Root launchd runs Apple `/usr/bin/log show` directly (outside app sandbox; AMFI logs live in logd via os_log)
-            KPXT4SetDurableStage(@"v719_archive_copy_begin");
+            KPXT4SetDurableStage(@"v720_archive_copy_begin");
             NSString *archiveRoot = [docsDir stringByAppendingPathComponent:@"txm75.logarchive"];
             NSFileManager *fm = NSFileManager.defaultManager;
             [fm removeItemAtPath:archiveRoot error:nil];
