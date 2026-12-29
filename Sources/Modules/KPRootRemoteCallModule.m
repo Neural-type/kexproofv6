@@ -302,9 +302,9 @@ static BOOL KPRSendReply(KPRExcMsg *exc, const KPRThreadState64 *state,
     } else {
         memcpy(&reply->threadState, &exc->threadState, sizeof(KPRThreadState64));
     }
-    kern_return_t kr = mach_msg((mach_msg_header_t *)replyBuf, MACH_SEND_MSG | MACH_SEND_TIMEOUT,
+    kern_return_t kr = mach_msg((mach_msg_header_t *)replyBuf, MACH_SEND_MSG,
                                 sizeof(replyBuf), 0, MACH_PORT_NULL,
-                                50, MACH_PORT_NULL);
+                                MACH_MSG_TIMEOUT_NONE, MACH_PORT_NULL);
     return kr == KERN_SUCCESS;
 }
 
