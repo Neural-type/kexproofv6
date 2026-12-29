@@ -1416,6 +1416,253 @@ BOOL KPRSessionStop(KPRSession *s, NSMutableString *report, const char *tag) {
     return restoreOK;
 }
 
+BOOL KPRLaunchdWorkerSessionStart(KPRSession *ws, uint64_t launchdTask,
+                                  uint64_t slide, uint64_t selfTask,
+                                  int64_t fnAdjust, NSString *scratchDir,
+                                  NSMutableString *report, const char *tag,
+                                  NSString * _Nullable *outVerdict,
+                                  NSString * _Nullable *outSummary) {
+    memset(ws, 0, sizeof(*ws));
+    if (!launchdTask || !selfTask || !scratchDir.length) {
+        if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_BAD_ARGS";
+        if (outSummary) *outSummary = @"worker bad arguments";
+        return NO;
+    }
+
+    uint64_t mallocFn = KPRTargetFn(KPRFnAddr("malloc"), fnAdjust);
+    uint64_t freeFn = KPRTargetFn(KPRFnAddr("free"), fnAdjust);
+    uint64_t setjmpFn = KPRTargetFn(KPRFnAddr("setjmp"), fnAdjust);
+    if (!setjmpFn) setjmpFn = KPRTargetFn(KPRFnAddr("_setjmp"), fnAdjust);
+    uint64_t openFn = KPRTargetFn(KPRFnAddr("open"), fnAdjust);
+    uint64_t writeFn = KPRTargetFn(KPRFnAddr("write"), fnAdjust);
+    uint64_t closeFn = KPRTargetFn(KPRFnAddr("close"), fnAdjust);
+    uint64_t ptCreateSuspFn = KPRTargetFn(KPRFnAddr("pthread_create_suspended_np"), fnAdjust);
+    uint64_t ptMachThrFn = KPRTargetFn(KPRFnAddr("pthread_mach_thread_np"), fnAdjust);
+    uint64_t thrResumeFn = KPRTargetFn(KPRFnAddr("thread_resume"), fnAdjust);
+    uint64_t thrTermFn = KPRTargetFn(KPRFnAddr("thread_terminate"), fnAdjust);
+    if (!mallocFn || !freeFn || !setjmpFn || !openFn || !writeFn || !closeFn ||
+        !ptCreateSuspFn || !ptMachThrFn || !thrResumeFn) {
+        if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_SYM_FAIL";
+        if (outSummary) *outSummary = @"worker symbol resolution failed";
+        return NO;
+    }
+
+    KPRSession boot;
+    memset(&boot, 0, sizeof(boot));
+    NSString *bootTag = [NSString stringWithFormat:@"%s-boot", tag ? tag : "wrk"];
+    if (!KPRLaunchdSessionStart(&boot, launchdTask, slide, selfTask, report,
+                                bootTag.UTF8String, outVerdict, outSummary)) {
+        return NO;
+    }
+
+    NSString *ptLocal = [scratchDir stringByAppendingPathComponent:@"kp6_worker_pt.bin"];
+    uint64_t tmpBuf = 0;
+    mach_port_t workerPort = MACH_PORT_NULL;
+    mach_port_t workerExPort = MACH_PORT_NULL;
+    BOOL resumed = NO;
+    BOOL ready = NO;
+
+    @try {
+        uint64_t ma[1] = { 0x1000 };
+        uint64_t mr = 0;
+        if (!KPRSessionCall(&boot, mallocFn, ma, 1, NULL, 0, 6000, &mr, report, "wrk.malloc") ||
+            !KPRIsPlausibleUserPtr(mr)) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_MALLOC_FAIL";
+            if (outSummary) *outSummary = @"worker boot malloc failed";
+            return NO;
+        }
+        tmpBuf = mr;
+
+        uint64_t ptSlot = tmpBuf;
+        uint64_t pathAddr = tmpBuf + 0x100;
+        uint64_t zero = 0;
+        if (!KPRPlantBytes(&boot, setjmpFn, ptSlot, &zero, sizeof(zero), report, "wrk.zpt") ||
+            !KPRPlantString(&boot, setjmpFn, pathAddr, ptLocal.UTF8String, report, "wrk.ptpath")) {
+            return NO;
+        }
+
+        uint64_t ca[4] = { ptSlot, 0, 0x1, 0 };
+        uint64_t cr = 0;
+        if (!KPRSessionCall(&boot, ptCreateSuspFn, ca, 4, NULL, 0, 6000, &cr, report, "wrk.pt_create_susp") ||
+            KPRRetInt32(cr) != 0) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_PTHREAD_FAIL";
+            if (outSummary) *outSummary = @"pthread_create_suspended_np failed";
+            return NO;
+        }
+        usleep(50000);
+
+        uint32_t lo = 0, hi = 0;
+        if (!KPRReadRemoteU32ViaFile(&boot, openFn, writeFn, closeFn, ptSlot, pathAddr, ptLocal, &lo, report, "wrk.pt_lo") ||
+            !KPRReadRemoteU32ViaFile(&boot, openFn, writeFn, closeFn, ptSlot + 4, pathAddr, ptLocal, &hi, report, "wrk.pt_hi")) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_PT_READ_FAIL";
+            if (outSummary) *outSummary = @"worker pthread_t readback failed";
+            return NO;
+        }
+        uint64_t ptVal = ((uint64_t)hi << 32) | (uint64_t)lo;
+        if (!KPRIsPlausibleUserPtr(ptVal)) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_PT_INVALID";
+            if (outSummary) *outSummary = @"worker pthread_t invalid";
+            return NO;
+        }
+
+        uint64_t mpArgs[1] = { ptVal };
+        uint64_t mpRaw = 0;
+        if (!KPRSessionCall(&boot, ptMachThrFn, mpArgs, 1, NULL, 0, 6000, &mpRaw, report, "wrk.mach_thr")) {
+            return NO;
+        }
+        workerPort = (mach_port_t)KPRRetInt32(mpRaw);
+        if (!workerPort) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_PORT_FAIL";
+            if (outSummary) *outSummary = @"worker mach thread port null";
+            return NO;
+        }
+
+        uint64_t workerThr = KPRThreadByPort(launchdTask, workerPort);
+        uint64_t workerTro = workerThr ? KPRTroForThread(workerThr) : 0;
+        uint64_t troTask = workerTro ? KPRReadKObjPtr(workerTro + kKPRTROTaskOff) : 0;
+        uint32_t ctid = 0;
+        if (workerThr) KPRRead32(workerThr + kKPRThreadCtIDOff, &ctid);
+        [report appendFormat:@"  [%s] worker port=0x%x thr=0x%llx tro=0x%llx ctid=%u\n",
+         tag ? tag : "wrk", workerPort, (unsigned long long)workerThr, (unsigned long long)workerTro, ctid];
+        if (!workerThr || !workerTro || troTask != launchdTask || !ctid) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_KOBJ_FAIL";
+            if (outSummary) *outSummary = @"worker thread kernel resolution failed";
+            return NO;
+        }
+
+        if (!KPRDisableUserJOP(workerThr, report)) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_JOP_FAIL";
+            if (outSummary) *outSummary = @"worker jop-disable failed";
+            return NO;
+        }
+
+        workerExPort = KPRCreateExceptionPort();
+        if (!workerExPort) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_EXPORT_FAIL";
+            if (outSummary) *outSummary = @"worker exception port create failed";
+            return NO;
+        }
+
+        BOOL unsafe = NO;
+        BOOL installed = KPRInstallActions(selfTask, workerThr, workerTro, slide, workerExPort, &unsafe, report);
+        [report appendFormat:@"  [%s] worker install=%d unsafe=%d exPort=0x%x\n",
+         tag ? tag : "wrk", installed, unsafe, workerExPort];
+        if (!installed) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_INSTALL_FAIL";
+            if (outSummary) *outSummary = @"worker exception port install failed";
+            return NO;
+        }
+
+        KPRPortSlot *slot = KPRFindOrAllocSlot(workerExPort);
+        if (slot) {
+            pthread_mutex_lock(&slot->lock);
+            slot->task = launchdTask;
+            slot->thread = workerThr;
+            slot->tro = workerTro;
+            slot->actionsPtr = KPRReadKObjPtr(workerTro + kKPRTROExcActionsOff);
+            pthread_mutex_unlock(&slot->lock);
+        }
+
+        uint64_t ra[1] = { (uint64_t)workerPort };
+        uint64_t rr = 0;
+        if (!KPRSessionCall(&boot, thrResumeFn, ra, 1, NULL, 0, 6000, &rr, report, "wrk.resume") ||
+            KPRRetInt32(rr) != 0) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_RESUME_FAIL";
+            if (outSummary) *outSummary = @"worker thread_resume failed";
+            return NO;
+        }
+        resumed = YES;
+
+        uint64_t fa[1] = { tmpBuf };
+        uint64_t fr = 0;
+        KPRSessionCall(&boot, freeFn, fa, 1, NULL, 0, 5000, &fr, report, "wrk.free_boot");
+        tmpBuf = 0;
+
+        BOOL bootRestored = KPRSessionStop(&boot, report, bootTag.UTF8String);
+        [report appendFormat:@"  [%s] boot thread restored=%d; waiting worker bootExc\n",
+         tag ? tag : "wrk", bootRestored];
+
+        KPRExcMsg bootExc;
+        if (!KPRWaitException(workerExPort, &bootExc, 5000)) {
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_BOOTEXC_TIMEOUT";
+            if (outSummary) *outSummary = @"worker boot exception timeout";
+            return NO;
+        }
+        if (bootExc.exception != EXC_BAD_ACCESS) {
+            [report appendFormat:@"  [%s] unexpected worker bootExc=%u pc=0x%llx; declining\n",
+             tag ? tag : "wrk", bootExc.exception, (unsigned long long)bootExc.threadState.__pc];
+            KPRSendReply(&bootExc, NULL, (uint32_t)KERN_FAILURE);
+            if (outVerdict) *outVerdict = @"LAUNCHD_WORKER_BOOTEXC_UNEXPECTED";
+            if (outSummary) *outSummary = @"unexpected worker boot exception";
+            return NO;
+        }
+
+        ws->exPort = workerExPort;
+        ws->thread = workerThr;
+        ws->tro = workerTro;
+        ws->task = launchdTask;
+        ws->pending = bootExc;
+        ws->havePending = YES;
+        ws->haveOriginal = NO;
+        ws->active = YES;
+        ready = YES;
+        [report appendFormat:@"  [%s] worker ready (launchd thr[1] free): thr=0x%llx pc=0x%llx sp=0x%llx\n",
+         tag ? tag : "wrk", (unsigned long long)workerThr,
+         (unsigned long long)bootExc.threadState.__pc,
+         (unsigned long long)bootExc.threadState.__sp];
+        return YES;
+    } @finally {
+        unlink(ptLocal.fileSystemRepresentation);
+        if (boot.active) {
+            if (!resumed && workerPort && thrTermFn && boot.havePending) {
+                uint64_t ta[1] = { (uint64_t)workerPort };
+                uint64_t tr = 0;
+                KPRSessionCall(&boot, thrTermFn, ta, 1, NULL, 0, 5000, &tr, report, "wrk.term_unresumed");
+            }
+            if (tmpBuf && boot.havePending) {
+                uint64_t fa[1] = { tmpBuf };
+                uint64_t fr = 0;
+                KPRSessionCall(&boot, freeFn, fa, 1, NULL, 0, 5000, &fr, report, "wrk.free_cleanup");
+            }
+            KPRSessionStop(&boot, report, bootTag.UTF8String);
+        }
+        if (!ready && workerExPort) {
+            KPRSlotRetire(workerExPort);
+            KPRStartPortServerOnce(workerExPort, NO, NULL, 0);
+        }
+    }
+}
+
+BOOL KPRLaunchdWorkerSessionStop(KPRSession *ws, int64_t fnAdjust,
+                                 NSMutableString *report, const char *tag) {
+    if (!ws || !ws->exPort) return NO;
+    ws->active = NO;
+    if (!ws->havePending) {
+        if (KPRWaitException(ws->exPort, &ws->pending, 5000)) {
+            ws->havePending = YES;
+        }
+    }
+    BOOL cleanExit = NO;
+    if (ws->havePending) {
+        uint64_t exitFn = KPRTargetFn(KPRFnAddr("pthread_exit"), fnAdjust);
+        if (exitFn && KPRClearInMachException(ws->thread, 3)) {
+            KPRThreadState64 st = ws->pending.threadState;
+            st.__x[0] = 0;
+            st.__pc = exitFn;
+            st.__lr = kKPRFakeLR;
+            st.__flags = 0x1;
+            cleanExit = KPRSendReply(&ws->pending, &st, 0);
+        } else {
+            KPRSendReply(&ws->pending, NULL, (uint32_t)KERN_FAILURE);
+        }
+        ws->havePending = NO;
+    }
+    KPRSlotRetire(ws->exPort);
+    KPRSessionAttachServerOnce(ws, NO, 0);
+    [report appendFormat:@"  [%s] worker stopped cleanExit=%d\n", tag ? tag : "wrk", cleanExit];
+    return cleanExit;
+}
+
 static volatile int gKPRSpinStop = 0;
 
 static void *KPRSpinThreadMain(void *arg) {
@@ -1534,6 +1781,22 @@ BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
                                int maxWaitMs, BOOL killIfStillRunning,
                                KPRSpawnResult *outResult,
                                NSMutableString *report) {
+    // Note: Keep original KPRLaunchdSpawnAndCapture signature intact.
+    return KPRLaunchdSpawnAndCaptureHooks(s, fnAdjust, workBase, pathAddr,
+                                          extraArgs, nExtraArgs, scratchDir, tag,
+                                          maxWaitMs, killIfStillRunning,
+                                          nil, nil, outResult, report);
+}
+
+BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
+                                    uint64_t workBase, uint64_t pathAddr,
+                                    const uint64_t *extraArgs, int nExtraArgs,
+                                    NSString *scratchDir, NSString *tag,
+                                    int maxWaitMs, BOOL killIfStillRunning,
+                                    void (^ _Nullable preSpawn)(void),
+                                    void (^ _Nullable postSpawn)(void),
+                                    KPRSpawnResult *outResult,
+                                    NSMutableString *report) {
     if (!outResult) return NO;
     *outResult = (KPRSpawnResult){0};
     outResult->spawnRet = -999;
@@ -1643,7 +1906,9 @@ BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
 
             uint64_t spArgs[6] = { pidOutAddr, pathAddr, faAddr, 0, argvAddr, envpAddr };
             uint64_t spRaw = 0;
+            if (preSpawn) preSpawn();
             outResult->called = KPRSessionCall(s, spawnFn, spArgs, 6, NULL, 0, 20000, &spRaw, report, "sp.posix_spawn");
+            if (postSpawn) postSpawn();
             if (outResult->called) {
                 outResult->spawnRet = KPRRetInt32(spRaw);
             }

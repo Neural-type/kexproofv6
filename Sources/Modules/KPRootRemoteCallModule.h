@@ -67,6 +67,14 @@ BOOL KPRLaunchdSessionStart(KPRSession *s, uint64_t launchdTask, uint64_t slide,
                             uint64_t selfTask, NSMutableString *report,
                             const char *tag, NSString * _Nullable *outVerdict,
                             NSString * _Nullable *outSummary);
+BOOL KPRLaunchdWorkerSessionStart(KPRSession *ws, uint64_t launchdTask,
+                                  uint64_t slide, uint64_t selfTask,
+                                  int64_t fnAdjust, NSString *scratchDir,
+                                  NSMutableString *report, const char *tag,
+                                  NSString * _Nullable *outVerdict,
+                                  NSString * _Nullable *outSummary);
+BOOL KPRLaunchdWorkerSessionStop(KPRSession *ws, int64_t fnAdjust,
+                                 NSMutableString *report, const char *tag);
 BOOL KPRSessionCall(KPRSession *s, uint64_t fn, const uint64_t * _Nullable args,
                     int nargs, const uint64_t * _Nullable data19, int ndata,
                     int timeoutMs, uint64_t * _Nullable retOut,
@@ -105,3 +113,12 @@ BOOL KPRLaunchdSpawnAndCapture(KPRSession *s, int64_t fnAdjust,
                                int maxWaitMs, BOOL killIfStillRunning,
                                KPRSpawnResult *outResult,
                                NSMutableString *report);
+BOOL KPRLaunchdSpawnAndCaptureHooks(KPRSession *s, int64_t fnAdjust,
+                                    uint64_t workBase, uint64_t pathAddr,
+                                    const uint64_t * _Nullable extraArgs, int nExtraArgs,
+                                    NSString *scratchDir, NSString *tag,
+                                    int maxWaitMs, BOOL killIfStillRunning,
+                                    void (^ _Nullable preSpawn)(void),
+                                    void (^ _Nullable postSpawn)(void),
+                                    KPRSpawnResult *outResult,
+                                    NSMutableString *report);
