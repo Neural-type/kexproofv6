@@ -19,7 +19,6 @@ TEMPLATES = {
     "zero_template.hwx": "2b75edc7f48c90260ede274c2934d835d4e3f9b918fd11e82a9aca9c5af44d63",
     "zero_h12_template.hwx": "f2bd0dbb4838a10763c8ba381cbedc551528b7c7dc40f285e0e1fd6e2fad16dc",
     "zero_h18_template.hwx": "c12e9328a4a7a0c16a402ad9a9706ba77c3a480853ebaab8f4db116c8747b83d",
-    "sileo_stage.tar.gz": "5b0fb14b5c46746f5aab33d61b1800c296423dd5a47c74857cf97a65b575e368",
 }
 
 
@@ -49,7 +48,6 @@ def main() -> None:
         MODULES / "KPStage3RemoteCallProbeModule.m",
         MODULES / "KPRootRemoteCallModule.m",
         MODULES / "KPJailbreakSpawnModule.m",
-        MODULES / "KPSileoLaunchModule.m",
         MODULES / "KPStage3IOSurfaceRaceModule.m",
         MODULES / "KPStage3IOMFBDisplayModule.m",
         MODULES / "KPStage3IOKitSweepModule.m",
@@ -65,14 +63,14 @@ def main() -> None:
     assert "krwButtonTapped" in vc
     assert "rootButtonTapped" in vc
     assert "spawnButtonTapped" in vc
-    assert "sileoButtonTapped" in vc
+    assert "spawnButtonTapped" in vc
     assert "KPJailbreakSpawnModule" in vc
-    assert "KPSileoLaunchModule" in vc
-    assert "sileo_stage.tar.gz in Resources" in pbx
-    assert "KPSileoLauncher.swift in Sources" in pbx
-    assert "KPSileoUIKitCompat.m in Sources" in pbx
-    assert "decompression.c in Sources" in pbx
-    assert "SileoMain.storyboard in Resources" in pbx
+    assert "sileo" not in pbx.lower(), "Sileo must be fully removed from project.pbxproj"
+    assert "sileo" not in vc.lower(), "Sileo must be removed from KPViewController"
+    assert not (ROOT / "Sileo").exists(), "Sileo source dir must be deleted"
+    assert not (RESOURCES / "sileo_stage.tar.gz").exists(), "sileo_stage.tar.gz must be deleted"
+    assert not (MODULES / "KPSileoLaunchModule.m").exists(), "KPSileoLaunchModule.m must be deleted"
+    assert "libz.tbd" in pbx and "libcompression.tbd" in pbx
     assert "libzstd.1.tbd" not in pbx
     assert "liblzma.5.tbd" not in pbx
     assert "KPRootRemoteCallModule" in vc

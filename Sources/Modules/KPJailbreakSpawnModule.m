@@ -45,8 +45,8 @@ typedef struct {
     self = [super init];
     if (self) {
         _identifier = @"stage3.jailbreak.root_spawn_probe";
-        _title = @"Root Spawn & Sileo Probe";
-        _subtitle = @"posix_spawn child from launchd uid=0 + waitpid/stdout + preboot/Sileo audit";
+        _title = @"Root Spawn Probe";
+        _subtitle = @"posix_spawn child from launchd uid=0 + waitpid/stdout + preboot audit";
         _icon = @"hammer.fill";
         _section = KPTestSectionRoot;
         _excludedFromRunAll = YES;
@@ -56,33 +56,9 @@ typedef struct {
     return self;
 }
 
-static BOOL KJIsSileoInstalledInWorkspace(NSString **bundleURLOut) {
-    Class wsCls = NSClassFromString(@"LSApplicationWorkspace");
-    if (!wsCls) return NO;
-    SEL defSel = NSSelectorFromString(@"defaultWorkspace");
-    SEL instSel = NSSelectorFromString(@"applicationIsInstalled:");
-    if (![wsCls respondsToSelector:defSel]) return NO;
-    id ws = ((id (*)(Class, SEL))objc_msgSend)(wsCls, defSel);
-    if (!ws || ![ws respondsToSelector:instSel]) return NO;
-    BOOL installed = ((BOOL (*)(id, SEL, NSString *))objc_msgSend)(ws, instSel, @"org.coolstar.SileoStore");
-    if (installed && bundleURLOut) {
-        Class proxyCls = NSClassFromString(@"LSApplicationProxy");
-        SEL pSel = NSSelectorFromString(@"applicationProxyForIdentifier:");
-        if (proxyCls && [proxyCls respondsToSelector:pSel]) {
-            id proxy = ((id (*)(Class, SEL, NSString *))objc_msgSend)(proxyCls, pSel, @"org.coolstar.SileoStore");
-            SEL urlSel = NSSelectorFromString(@"bundleURL");
-            if (proxy && [proxy respondsToSelector:urlSel]) {
-                NSURL *u = ((NSURL *(*)(id, SEL))objc_msgSend)(proxy, urlSel);
-                *bundleURLOut = u.path;
-            }
-        }
-    }
-    return installed;
-}
-
 - (NSString *)runReport {
     NSMutableString *report = [NSMutableString string];
-    [report appendString:@"=== KexProofV6 · Root Spawn & Sileo Feasibility Probe ===\n"];
+    [report appendString:@"=== KexProofV6 · Root Spawn Feasibility Probe ===\n"];
 
     NSString *machine = KPS3SysctlString("hw.machine");
     NSString *build = KPS3SysctlString("kern.osversion");
@@ -215,7 +191,6 @@ static BOOL KJIsSileoInstalledInWorkspace(NSString **bundleURLOut) {
                                 { "/var/jb", F_OK, NO, NULL, 0, -999 },
                                 { "/private/preboot", F_OK, NO, NULL, 0, -999 },
                                 { "/private/preboot", W_OK, NO, NULL, 0, -999 },
-                                { "/var/jb/Applications/Sileo.app/Sileo", X_OK, NO, NULL, 0, -999 },
                                 { "/bin/sh", X_OK, NO, NULL, 0, -999 },
                                 { "/usr/bin/dpkg", X_OK, NO, NULL, 0, -999 },
                                 { "/usr/bin/apt", X_OK, NO, NULL, 0, -999 },
@@ -469,8 +444,6 @@ static BOOL KJIsSileoInstalledInWorkspace(NSString **bundleURLOut) {
         KPS3EndBulkSession(bulkActive, report);
     }
 
-    NSString *sileoBundlePath = nil;
-    BOOL sileoRegistered = KJIsSileoInstalledInWorkspace(&sileoBundlePath);
 
     typedef int (*KJCsopsFn)(pid_t, unsigned int, void *, size_t);
     KJCsopsFn csopsFn = (KJCsopsFn)dlsym(RTLD_DEFAULT, "csops");
@@ -479,11 +452,9 @@ static BOOL KJIsSileoInstalledInWorkspace(NSString **bundleURLOut) {
     BOOL hasPlatform = (KPCopySelfEntitlementValue(@"platform-application") != nil);
     BOOL hasGetTaskAllow = (KPCopySelfEntitlementValue(@"get-task-allow") != nil);
 
-    [report appendFormat:@"\nSILEO / BOOTSTRAP NOTES (local app side):\n"
-      "  LSApplicationWorkspace org.coolstar.SileoStore installed=%@ path=%@\n"
+    [report appendFormat:@"\nBOOTSTRAP / CS NOTES (local app side):\n"
       "  csops status=0x%08x (valid=%d get_task_allow=%d platform_binary=%d)\n"
       "  entitlements: platform-application=%@ get-task-allow=%@\n",
-     sileoRegistered ? @"YES" : @"NO", sileoBundlePath ?: @"(none)",
      csOk ? csflags : 0, (csflags & 1) != 0, (csflags & 4) != 0, (csflags & 0x04000000) != 0,
      hasPlatform ? @"YES" : @"NO", hasGetTaskAllow ? @"YES" : @"NO"];
 
