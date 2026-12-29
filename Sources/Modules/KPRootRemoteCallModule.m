@@ -302,9 +302,9 @@ static BOOL KPRSendReply(KPRExcMsg *exc, const KPRThreadState64 *state,
     } else {
         memcpy(&reply->threadState, &exc->threadState, sizeof(KPRThreadState64));
     }
-    kern_return_t kr = mach_msg((mach_msg_header_t *)replyBuf, MACH_SEND_MSG,
+    kern_return_t kr = mach_msg((mach_msg_header_t *)replyBuf, MACH_SEND_MSG | MACH_SEND_TIMEOUT,
                                 sizeof(replyBuf), 0, MACH_PORT_NULL,
-                                MACH_MSG_TIMEOUT_NONE, MACH_PORT_NULL);
+                                50, MACH_PORT_NULL);
     return kr == KERN_SUCCESS;
 }
 
@@ -1040,30 +1040,12 @@ static BOOL KPRInjectGuard(KPRSession *s, NSMutableString *report) {
     return YES;
 }
 
-typedef kern_return_t (*KPRBootstrapLookUpFn)(mach_port_t bp, const char *name, mach_port_t *sp);
-
-static void KPRNudgeLaunchdIPC(void) {
-    static KPRBootstrapLookUpFn lookupFn = NULL;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        lookupFn = (KPRBootstrapLookUpFn)dlsym(RTLD_DEFAULT, "bootstrap_look_up");
-    });
-    mach_port_t bp = MACH_PORT_NULL;
-    if (lookupFn && task_get_special_port(mach_task_self(), TASK_BOOTSTRAP_PORT, &bp) == KERN_SUCCESS &&
-        bp != MACH_PORT_NULL) {
-        static const char * const kServices[] = {
-            "com.apple.cfprefsd.daemon",
-            "com.apple.system.notification_center",
-            "com.apple.logd",
-        };
-        for (size_t i = 0; i < sizeof(kServices) / sizeof(kServices[0]); i++) {
-            mach_port_t sp = MACH_PORT_NULL;
-            if (lookupFn(bp, kServices[i], &sp) == KERN_SUCCESS && sp != MACH_PORT_NULL) {
-                mach_port_deallocate(mach_task_self(), sp);
-            }
-        }
-        KPRDeallocPort(bp);
-    }
+static void KPRNudgeLaunchdIPC(KPRSession *s) {
+    if (!s || !s->thread || !s->exPort) return;
+    uint64_t astAddr = s->thread + kKPRThreadASTOff;
+    uint64_t astBase = astAddr & ~7ULL;
+    unsigned shift = (unsigned)((astAddr & 7ULL) * 8ULL);
+    KPRMaxSetBits(astBase, ((uint64_t)kKPRASTMachException << shift), NULL);
 }
 
 static void KPRDisarmPendingGuard(KPRSession *s, NSMutableString *report) {
@@ -1087,7 +1069,7 @@ static BOOL KPRWaitGuardException(KPRSession *s, KPRExcMsg *excOut,
     const int stepMs = 400;
     while (elapsed < totalTimeoutMs) {
         if (nudgeLaunchd && elapsed > 0) {
-            KPRNudgeLaunchdIPC();
+            KPRNudgeLaunchdIPC(s);
         }
         int chunk = (totalTimeoutMs - elapsed < stepMs) ? (totalTimeoutMs - elapsed) : stepMs;
         if (KPRWaitException(s->exPort, excOut, chunk)) {
@@ -1170,6 +1152,7 @@ static BOOL KPRSessionStartWithWait(KPRSession *s, uint64_t thread, uint64_t tro
      tag, (waitTimeoutMs + 999) / 1000];
     KPRExcMsg exc;
     if (!KPRWaitGuardException(s, &exc, waitTimeoutMs, nudgeLaunchd, report, tag)) {
+        [KPLog.shared appendFormat:@"[root] [%s] SSW guard timeout (%dms), disarming\n", tag, waitTimeoutMs];
         KPRDisarmPendingGuard(s, report);
         KPRSlotRetire(s->exPort);
         KPRSessionAttachServerOnce(s, NO, 0);
@@ -1191,6 +1174,7 @@ static BOOL KPRSessionStartWithWait(KPRSession *s, uint64_t thread, uint64_t tro
     s->pending = exc;
     s->havePending = YES;
     s->active = YES;
+    [KPLog.shared appendFormat:@"[root] [%s] SSW ready exPort=0x%x thread=0x%llx\n", tag, s->exPort, (unsigned long long)thread];
     [report appendFormat:@"  [%s] session ready (guard held): exc=%u pc=0x%llx lr=0x%llx sp=0x%llx flags=0x%x\n",
      tag, exc.exception, (unsigned long long)exc.threadState.__pc,
      (unsigned long long)exc.threadState.__lr,

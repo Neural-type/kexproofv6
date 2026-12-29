@@ -2958,7 +2958,7 @@ static NSUInteger KPXT_RunPredEnum(id store, SEL esel, NSString *label, id posOb
 
 static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
     NSMutableString *report = [[NSMutableString alloc] init];
-    KPXT4SetDurableStage(@"v713_oslog_decode_begin");
+    KPXT4SetDurableStage(@"v714_oslog_decode_begin");
     NSString *archiveRoot = [docsDir stringByAppendingPathComponent:@"txm75.logarchive"];
     NSURL *archiveURL = [NSURL fileURLWithPath:archiveRoot isDirectory:YES];
 
@@ -3067,9 +3067,9 @@ static NSString *KPXT7RunOSLogPostBlock(NSString *docsDir) {
     NSString *outPath = [docsDir stringByAppendingPathComponent:@"txm712_oslog_amfi.txt"];
     BOOL savedM = [allMatchStr writeToFile:outPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
 
-    KPXT4Out(report, @"=== OSLogStore v7.13 summary predLines=%lu matches=%lu totalSavedLines=%lu scannedTotal=%lu elapsed=%.1fs saved=%d marker=%s ===",
+    KPXT4Out(report, @"=== OSLogStore v7.14 summary predLines=%lu matches=%lu totalSavedLines=%lu scannedTotal=%lu elapsed=%.1fs saved=%d marker=%s ===",
              (unsigned long)predL.count, (unsigned long)matches.count, (unsigned long)combinedSave.count, (unsigned long)totalScanned,
-             CFAbsoluteTimeGetCurrent() - tStart, savedM, "v713_oslog_saved");
+             CFAbsoluteTimeGetCurrent() - tStart, savedM, "v714_oslog_saved");
     if (predL.count) {
         NSMutableArray<NSString *> *ranked = [predL mutableCopy];
         [ranked sortUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
@@ -3444,7 +3444,7 @@ static void KPXT_LiveAMFIStopAndAppend(NSMutableString *report, NSString *docsDi
             KPXT4Out(report, @"=== Live first samples (up to 30) ===\n%@\n", [smp componentsJoinedByString:@"\n"]);
         }
         NSString *saveAll = [amfi componentsJoinedByString:@"\n"];
-        NSString *outP = [docsDir stringByAppendingPathComponent:@"txm713_live_amfi.txt"];
+        NSString *outP = [docsDir stringByAppendingPathComponent:@"txm714_live_amfi.txt"];
         [saveAll writeToFile:outP atomically:YES encoding:NSUTF8StringEncoding error:nil];
     }
 }
@@ -3455,22 +3455,22 @@ static void KPXT_LiveAMFIStopAndAppend(NSMutableString *report, NSString *docsDi
     self = [super init];
     if (self) {
         _identifier = @"root.txm.window_l4_oob";
-        _title = @"TXM ECDSA Window L<4 v7.13";
+        _title = @"TXM ECDSA Window L<4 v7.14";
         _subtitle = @"24A446 rootfs trustcache-carrier CMS matrix (no access gate) + console_ring AMFI capture.";
         _icon = @"exclamationmark.shield.fill";
         _section = KPTestSectionRoot;
         _excludedFromRunAll = YES;
         _lastRunPassed = NO;
-        _statusSummary = @"Not run (v7.13 live stream + matrix)";
+        _statusSummary = @"Not run (v7.14 nudge deadlock fix + live stream)";
     }
     return self;
 }
 
 - (NSString *)runReport {
     self.lastRunPassed = NO;
-    self.statusSummary = @"Running v7.13";
+    self.statusSummary = @"Running v7.14";
     NSMutableString *report = [NSMutableString string];
-    [report setString:[NSString stringWithFormat:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v7.13 marker=%s ===\n", "txm6-v18"]];
+    [report setString:[NSString stringWithFormat:@"=== KexProofV6 TXM Bit-Reader L<4 Probe v7.14 marker=%s ===\n", "txm6-v18"]];
 
     NSString *docsDir = KPXT4DocumentsDir();
     NSString *stagePath = [docsDir stringByAppendingPathComponent:@"txm_bug_stage.txt"];
@@ -4011,7 +4011,7 @@ static void KPXT_LiveAMFIStopAndAppend(NSMutableString *report, NSString *docsDi
 
             gKPTMatrixEndDate = [NSDate dateWithTimeIntervalSinceNow:1.0];
             KPXT_LiveAMFIStopAndAppend(report, docsDir);
-            NSString *verdict = (!ldBroken && cDone == cRuns.count) ? @"V713_MATRIX_COMPLETE_NO_REBOOT" : @"V713_MATRIX_STOPPED_OR_BROKEN";
+            NSString *verdict = (!ldBroken && cDone == cRuns.count) ? @"V714_MATRIX_COMPLETE_NO_REBOOT" : @"V714_MATRIX_STOPPED_OR_BROKEN";
             self.lastRunPassed = (!ldBroken && cDone == cRuns.count);
             KPXT4Out(report, @"Summary: runs=%lu done=%lu spawnOK=%lu trig=%lu skip=%lu broken=%d", (unsigned long)cRuns.count, (unsigned long)cDone, (unsigned long)cSpawnOK, (unsigned long)cTrig, (unsigned long)cSkip, ldBroken);
             KPXT4Out(report, @"VERDICT: %@", verdict);
@@ -4019,10 +4019,10 @@ static void KPXT_LiveAMFIStopAndAppend(NSMutableString *report, NSString *docsDi
                                   (unsigned long)cDone, (unsigned long)cRuns.count, (unsigned long)cSpawnOK, (unsigned long)cTrig, (unsigned long)cSkip, ldBroken];
             [KPLog.shared clearBreadcrumb];
             KPXT4Out(report, @"matrix done before session stop; console_ring drained after session+bulk teardown");
-            KPXT4SetDurableStage([NSString stringWithFormat:@"v713_module_completed verdict=%@", verdict]);
+            KPXT4SetDurableStage([NSString stringWithFormat:@"v714_module_completed verdict=%@", verdict]);
 
             // Root launchd runs Apple `/usr/bin/log show` directly (outside app sandbox; AMFI logs live in logd via os_log)
-            KPXT4SetDurableStage(@"v713_archive_copy_begin");
+            KPXT4SetDurableStage(@"v714_archive_copy_begin");
             NSString *archiveRoot = [docsDir stringByAppendingPathComponent:@"txm75.logarchive"];
             NSFileManager *fm = NSFileManager.defaultManager;
             [fm removeItemAtPath:archiveRoot error:nil];
