@@ -1370,6 +1370,58 @@ BOOL KPRSessionCall(KPRSession *s, uint64_t fn, const uint64_t *args,
     return YES;
 }
 
+BOOL KPRSessionCallQuiet(KPRSession *s, uint64_t fn, const uint64_t *args,
+                         int nargs, const uint64_t *data19, int ndata,
+                         uint64_t *retOut) {
+    if (retOut) *retOut = 0;
+    if (!s || !s->exPort || !KPRIsFnVA(fn)) return NO;
+    if (!s->havePending) {
+        if (!KPRWaitException(s->exPort, &s->pending, 6000)) return NO;
+        s->havePending = YES;
+    }
+    if (!KPRClearInMachException(s->thread, 3)) return NO;
+
+    KPRThreadState64 st = s->pending.threadState;
+    for (int i = 0; i < nargs && i < 8; i++) st.__x[i] = args[i];
+    for (int i = 0; i < ndata && i < 10; i++) st.__x[19 + i] = data19[i];
+    st.__pc = fn;
+    st.__lr = kKPRFakeLR;
+    st.__flags = 0x1;
+
+    KPRExcMsg held = s->pending;
+    if (!KPRSendReply(&held, &st, 0)) return NO;
+    s->havePending = NO;
+
+    KPRExcMsg exc2;
+    if (!KPRWaitException(s->exPort, &exc2, 6000)) return NO;
+    s->pending = exc2;
+    s->havePending = YES;
+    if (retOut) *retOut = exc2.threadState.__x[0];
+    uint64_t pcLow = exc2.threadState.__pc & 0xffffffffffULL;
+    return (pcLow == kKPRFakeLR) || (exc2.codeSecond == kKPRFakeLR);
+}
+
+BOOL KPRPlantStringQuiet(KPRSession *s, uint64_t setjmpFn, uint64_t dstAddr,
+                         const char *str) {
+    if (!s || !setjmpFn || !dstAddr || !str) return NO;
+    const char *p = str;
+    size_t len = strlen(p) + 1;
+    size_t offset = 0;
+    while (offset < len) {
+        uint64_t chunk[10];
+        memset(chunk, 0, sizeof(chunk));
+        size_t take = len - offset;
+        if (take > kKPRSpillStride) take = kKPRSpillStride;
+        memcpy(chunk, p + offset, take);
+        uint64_t a1[1] = { dstAddr + offset };
+        if (!KPRSessionCallQuiet(s, setjmpFn, a1, 1, chunk, 10, NULL)) {
+            return NO;
+        }
+        offset += kKPRSpillStride;
+    }
+    return YES;
+}
+
 BOOL KPRSessionCallSvc(KPRSession *s, uint64_t svcRetGadget, uint64_t sysno,
                        const uint64_t *args, int nargs,
                        int timeoutMs, uint64_t *retOut, uint64_t *cpsrOut,
