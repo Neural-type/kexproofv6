@@ -4653,9 +4653,9 @@ static NSData *KPXTProf17FreshUUIDEContent(NSData *ecIn, NSString **outUuid) {
             KPXT4Out(report, @"VERDICT: %@", p17Verdict);
             self.statusSummary = [NSString stringWithFormat:@"P17 done=%lu/%lu spawnOK=%lu broken=%d %@", (unsigned long)cDone, (unsigned long)cRuns.count, (unsigned long)cSpawnOK, ldBroken, p17Verdict];
             [KPLog.shared clearBreadcrumb];
-            KPXT4SetDurableStage([NSString stringWithFormat:@"v721_module_completed verdict=%@", p17Verdict]);
-            KPXT4Out(report, @"P17 fast return before archive/OSLog block (sessions will be closed in @finally)");
-            return report;
+            gKPTMatrixEndDate = [NSDate dateWithTimeIntervalSinceNow:1.0];
+            KPXT4Out(report, @"P17 matrix done (verdict=%@); proceeding to txm75.logarchive collection + OSLogStore AMFI reader (allow ~90s)", p17Verdict);
+            KPXT4SetDurableStage([NSString stringWithFormat:@"p17_oslog_collection_start verdict=%@", p17Verdict]);
 
             // Root launchd runs Apple `/usr/bin/log show` directly (outside app sandbox; AMFI logs live in logd via os_log)
             KPXT4SetDurableStage(@"v720_archive_copy_begin");
